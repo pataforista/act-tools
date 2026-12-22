@@ -30,7 +30,7 @@ No se tocan `00`, `01`, `03`, `04`, la lógica interna (`modulos_logica/15` a `1
 
 ## 4. Puntos discutibles
 
-- **Paso mínimo.** Es el cambio con más peso clínico: pasa de prohibir a acotar. Se apoya en la precedencia del Marco, pero una lectura estricta de `19` §5 («Reinterpretación clínica») podría pedir v2.0.
+- **Paso mínimo. Resuelto (2026-12-22).** Es el cambio con más peso clínico: pasa de prohibir a acotar. Una lectura estricta de `19` §5 («Reinterpretación clínica») habría podido pedir v2.0. El propietario lo acepta como ajuste menor, v1.1, por la precedencia del Marco §5. La aceptación cubre un solo paso, opcional y sin seguimiento; cualquier ampliación requiere nueva decisión.
 - **SOS.** Un ritmo respiratorio puede usarse para dejar de sentir, que es lo que el Marco §10 rechaza. Se mantiene acotado por las reglas de `23`, no porque el riesgo haya desaparecido.
 
 ## 5. Estado
