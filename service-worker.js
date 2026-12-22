@@ -1,4 +1,4 @@
-const CACHE_NAME = 'act-clinical-v6';
+const CACHE_NAME = 'act-clinical-v7';
 const ASSETS = [
     './',
     './index.html',

@@ -4,7 +4,7 @@ import { computeTouchedProcesses, markedAreas } from '../modules/resumen.js';
 import { weightLabel } from '../modules/estres.js';
 import { dianaProximityLabel } from '../modules/importa.js';
 import { getDefaultSession } from '../core/state.js';
-import { modules, FEAR_LABELS, DARE_LABELS, MATRIX_QUADRANTS } from '../data/config.js';
+import { modules, FEAR_LABELS, DARE_LABELS, MATRIX_QUADRANTS, MATRIX_ORDER } from '../data/config.js';
 
 const touched = (edit) => {
     const session = getDefaultSession();
@@ -62,10 +62,16 @@ describe('Lenguaje de las herramientas', () => {
         assert.deepEqual(Object.keys(DARE_LABELS).sort(), ['A', 'D', 'E', 'R']);
     });
 
-    it('la Matriz pone el alejamiento a la izquierda y el acercamiento a la derecha', () => {
-        for (const [id, q] of Object.entries(MATRIX_QUADRANTS)) {
-            assert.equal(q.dir, id.endsWith('left') ? 'away' : 'toward');
-        }
+    it('la Matriz muestra la conducta arriba, lo interior abajo y el acercamiento a la derecha', () => {
+        const shown = MATRIX_ORDER.map(id => MATRIX_QUADRANTS[id]);
+        assert.deepEqual(shown.map(q => q.side), ['fuera', 'fuera', 'dentro', 'dentro']);
+        assert.deepEqual(shown.map(q => q.dir), ['away', 'toward', 'away', 'toward']);
+    });
+
+    it('un .json antiguo conserva el significado de cada cuadrante', () => {
+        assert.equal(MATRIX_QUADRANTS.top_right.label, 'Quién y qué me importa');
+        assert.equal(MATRIX_QUADRANTS.top_left.side, 'dentro');
+        assert.equal(MATRIX_QUADRANTS.bottom_left.side, 'fuera');
     });
 });
 

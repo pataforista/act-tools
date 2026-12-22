@@ -1,6 +1,6 @@
 # ESPECIFICACIÓN DE MÓDULOS  
 ## Nivel Funcional  
-**Versión 1.0**
+**Versión 1.1** · ver `22_enmienda_v1.1.md`
 
 ---
 
@@ -12,7 +12,7 @@ Reducir fusión y lucha en vivo.
 ### Inputs
 - Texto breve
 - Emoción identificada
-- Nivel subjetivo de lucha
+- Postura ante la experiencia: peleando o dejándola estar (sin escala)
 
 ### Outputs
 - Representación visual no evaluativa
@@ -29,10 +29,10 @@ Anclar atención y estabilizar contacto.
 
 ### Inputs
 - Señales sensoriales
-- Ritmo respiratorio guiado
+- Respiración como lugar donde notar, sin ritmo ni conteo
 
 ### Outputs
-- Ritmo visual
+- Representación visual quieta
 - Confirmación neutra
 
 ---
@@ -43,12 +43,13 @@ Anclar atención y estabilizar contacto.
 Clarificar dirección valiosa.
 
 ### Inputs
-- Área de vida
-- Acción concreta
+- Área de vida (la Diana trabaja solo con áreas)
+- Un paso mínimo, opcional, elegido por la persona
+- Barrera y dirección
 
 ### Outputs
 - Visualización direccional
-- Sin puntuaciones
+- Sin puntuaciones ni seguimiento
 
 ---
 
@@ -62,8 +63,14 @@ Discriminación funcional de conductas.
 - Estrategias de evitación
 
 ### Outputs
-- Clasificación no moral
+- Clasificación no moral, hecha por la persona
 - Visualización simple
+
+---
+
+## Herramientas transversales
+
+SOS, Vaso de estrés, Resumen y Hoja del consultante: ver `23_herramientas_transversales.md`.
 
 ---
 

@@ -1,6 +1,6 @@
 # GLOSARIO Y DEFINICIONES OPERATIVAS  
 ## Marco Canónico – Definiciones Clínicas  
-**Versión 1.0**
+**Versión 1.1** · ver `22_enmienda_v1.1.md`
 
 ---
 
@@ -73,7 +73,18 @@ El paciente, únicamente como participante guiado dentro del encuadre clínico.
 
 ---
 
-## 8. Estado del documento
+## 8. Acercarse / Alejarse
+
+El término tiene dos referencias según la herramienta y no son intercambiables:
+
+- **Matriz ACT:** alejarse es alejarse **del malestar** (pensamientos y emociones que no se quieren tener).
+- **Vaso de estrés:** alejarse es alejarse **de lo que importa**.
+
+Alejarse del malestar no equivale a alejarse de los valores. Una misma conducta puede cumplir una función u otra según el momento. En ambos casos responde la persona, no la app ni el clínico.
+
+---
+
+## 9. Estado del documento
 
 Este glosario define el significado de los términos usados en:
 - Copy

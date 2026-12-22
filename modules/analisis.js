@@ -3,7 +3,7 @@
  */
 
 import { state, saveState } from '../core/state.js';
-import { MATRIX_QUADRANTS } from '../data/config.js';
+import { MATRIX_QUADRANTS, MATRIX_ORDER } from '../data/config.js';
 import {
     renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs, focusInput, showToast
 } from '../ui/utils.js';
@@ -32,8 +32,6 @@ export function renderAnalisisModule(container, module, { renderHome }) {
     render();
 }
 
-const QUADRANT_ORDER = ['top_left', 'top_right', 'bottom_left', 'bottom_right'];
-
 function renderMatrixTool(container) {
     let draft = '';
     let moving = null; // { qid, idx } — the item waiting for a new quadrant
@@ -41,13 +39,13 @@ function renderMatrixTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'Decisiones difíciles o conductas repetidas cuya función no está clara.',
-        intro: 'Vamos a repartir lo que pasa en cuatro lugares: lo que ocurre dentro y lo que se ve por fuera; lo que te acerca y lo que te aleja.',
+        intro: 'Vamos a repartir lo que pasa en cuatro lugares: lo que se ve por fuera y lo que ocurre dentro; lo que haces para alejarte del malestar y lo que te acerca a lo que importa.',
         questions: [
             '¿Quién o qué te importa en esta situación?',
             '¿Qué aparece dentro que se pone en medio?',
-            '¿Qué se te vería hacer para alejarte de eso? ¿Y para acercarte a lo que importa?'
+            '¿Qué se te vería hacer para alejarte de eso? ¿Y para acercarte a quien o a lo que importa?'
         ],
-        abort: 'La Matriz se vuelve una lista de conductas buenas y malas. La misma conducta puede acercar un día y alejar otro: preguntar para qué sirvió esa vez.'
+        abort: 'La Matriz se vuelve una lista de conductas buenas y malas. La misma conducta puede servir un día para alejarse del malestar y otro para acercarse a lo que importa: preguntar para qué sirvió esa vez.'
     });
 
     const internalRender = () => {
@@ -63,11 +61,11 @@ function renderMatrixTool(container) {
                 <input type="text" id="matrix-item-input" class="input-field" placeholder="Pensamiento, emoción, valor o conducta" value="${esc(draft)}" autocomplete="off">
                 `}
 
-                <div class="matrix-axis" aria-hidden="true"><span>← Me aleja</span><span>Me acerca →</span></div>
+                <div class="matrix-axis" aria-hidden="true"><span>← Alejarme del malestar</span><span>Acercarme a lo que importa →</span></div>
                 <div class="matrix-grid">
-                    ${QUADRANT_ORDER.map(id => {
+                    ${MATRIX_ORDER.map((id, i) => {
                     const cat = MATRIX_QUADRANTS[id];
-                    return `
+                    return `${i % 2 === 0 ? `<p class="matrix-side">${cat.side === 'fuera' ? 'Por fuera: lo que se ve' : 'Por dentro: lo que solo noto yo'}</p>` : ''}
                         <section class="matrix-quadrant matrix-quadrant--${cat.dir}" data-id="${id}" aria-label="${cat.label}">
                             <button type="button" class="matrix-drop" data-quadrant="${id}">
                                 <strong>${cat.label}</strong>

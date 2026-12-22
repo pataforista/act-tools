@@ -1,5 +1,5 @@
 # FLUJOS CLÍNICOS TIPO  
-**Versión 1.0**
+**Versión 1.1** · ver `22_enmienda_v1.1.md`
 
 ---
 
@@ -7,13 +7,18 @@
 STOP → 5 Sentidos → Abrirse
 
 ## Rumiación
-Visualizador → Radio → Matrix
+Visualizador → Radio → Matriz ACT
 
 ## Bloqueo en valores
-Diana → SMART-ACT
+Diana → Paso mínimo
 
 ## Evitación crónica
-DOTS → FEAR/DARE
+Coste de evitar → FEAR → DARE
+
+---
+
+## Activación que impide seguir la conversación
+SOS → vuelta a la herramienta o a la conversación
 
 ---
 

@@ -1414,19 +1414,26 @@ summary {
 
 /* Matriz */
 .matrix-axis {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
     font-size: 0.875rem;
     font-weight: 600;
 }
 
 .matrix-axis span:first-child { color: var(--dir-away); }
-.matrix-axis span:last-child { color: var(--dir-toward); }
+.matrix-axis span:last-child { color: var(--dir-toward); text-align: right; }
 
 .matrix-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
+}
+
+.matrix-side {
+    grid-column: 1 / -1;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
 }
 
 .matrix-quadrant {

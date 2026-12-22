@@ -32,11 +32,15 @@ export const DARE_LABELS = {
     E: 'Encarnar los valores'
 };
 
-// La clave interna (top_left…) se conserva por compatibilidad con los .json ya
-// exportados; aquí se define el nombre clínico de cada cuadrante.
+// Orientación de Polk y Schoendorff: arriba lo que se ve por fuera, abajo lo que
+// ocurre por dentro. "Alejarse" es del malestar, no de los valores.
+// Las claves internas (top_left…) nombran la posición que cada cuadrante tenía
+// antes; se conservan porque los .json ya exportados las usan. El orden en
+// pantalla lo da MATRIX_ORDER.
 export const MATRIX_QUADRANTS = {
-    top_left: { label: 'Lo que aparece dentro', sub: 'Pensamientos y emociones que enganchan', axis: 'Interior · Alejamiento', dir: 'away' },
-    top_right: { label: 'Lo que me importa', sub: 'Personas y valores', axis: 'Interior · Acercamiento', dir: 'toward' },
-    bottom_left: { label: 'Lo que hago para alejarme', sub: 'Conductas visibles', axis: 'Exterior · Alejamiento', dir: 'away' },
-    bottom_right: { label: 'Lo que hago para acercarme', sub: 'Conductas visibles', axis: 'Exterior · Acercamiento', dir: 'toward' }
+    top_left: { label: 'Lo que aparece dentro', sub: 'Pensamientos y emociones que no querría tener', side: 'dentro', dir: 'away' },
+    top_right: { label: 'Quién y qué me importa', sub: 'Personas y valores', side: 'dentro', dir: 'toward' },
+    bottom_left: { label: 'Lo que hago para alejarme del malestar', sub: 'Lo que otros podrían ver', side: 'fuera', dir: 'away' },
+    bottom_right: { label: 'Lo que hago para acercarme a lo que importa', sub: 'Lo que otros podrían ver', side: 'fuera', dir: 'toward' }
 };
+export const MATRIX_ORDER = ['bottom_left', 'bottom_right', 'top_left', 'top_right'];

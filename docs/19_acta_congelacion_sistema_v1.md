@@ -114,4 +114,6 @@ Cualquier desarrollo incompatible queda fuera del sistema v1.0.
 
 **Estado:** Sistema blindado contra deriva.
 
+**Enmienda vigente:** v1.1, `22_enmienda_v1.1.md` (2026-12-22). El Marco Canónico v1.0 no cambia.
+
 ---
