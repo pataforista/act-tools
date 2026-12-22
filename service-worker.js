@@ -1,4 +1,4 @@
-const CACHE_NAME = 'act-clinical-v5';
+const CACHE_NAME = 'act-clinical-v6';
 const ASSETS = [
     './',
     './index.html',
@@ -30,7 +30,8 @@ self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
             .then(cache => cache.addAll(ASSETS))
-            .then(() => self.skipWaiting())
+            // No skipWaiting here: the page asks first (banner "Nueva versión"),
+            // so an update never reloads the app in the middle of a session.
     );
 });
 
@@ -46,6 +47,7 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+    if (event.request.method !== 'GET') return;
     const url = new URL(event.request.url);
 
     // Cache Google Fonts
@@ -54,7 +56,7 @@ self.addEventListener('fetch', event => {
             caches.open('google-fonts').then(cache => {
                 return cache.match(event.request).then(response => {
                     return response || fetch(event.request).then(networkResponse => {
-                        cache.put(event.request, networkResponse.clone());
+                        if (networkResponse.ok) cache.put(event.request, networkResponse.clone());
                         return networkResponse;
                     });
                 });
@@ -67,15 +69,16 @@ self.addEventListener('fetch', event => {
         caches.match(event.request).then(cachedResponse => {
             const fetchPromise = fetch(event.request).then(networkResponse => {
                 // Check if we received a valid response
-                if (networkResponse && networkResponse.ok && event.request.method === 'GET' && !url.protocol.startsWith('chrome-extension')) {
-                    caches.open(CACHE_NAME).then(cache => {
-                        cache.put(event.request, networkResponse.clone());
-                    });
+                if (networkResponse && networkResponse.ok && url.origin === self.location.origin) {
+                    // Clone before handing the response over: once the page reads the
+                    // body it can no longer be cloned and the update was lost.
+                    const copy = networkResponse.clone();
+                    caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
                 }
                 return networkResponse;
-            }).catch(() => {
-                // Offline fallback logic could go here if needed
-            });
+            }).catch(() => (event.request.mode === 'navigate'
+                ? caches.match('./index.html')
+                : Response.error()));
             
             // Return cached response immediately if available, while fetching in background
             return cachedResponse || fetchPromise;

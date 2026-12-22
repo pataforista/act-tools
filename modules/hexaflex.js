@@ -5,154 +5,126 @@
 import { state, saveState } from '../core/state.js';
 import { animateHexaflexEntrance } from '../core/animations.js';
 
-export function renderHexaflexModule(container, { modules, loadModule, renderHome, togglePause, sessionMenu }) {
-    const points = [
-        { id: 'abrirse', title: 'Abrirse', icon: 'lock-open', color: 'var(--hex-abrirse)', angle: -90, pillar: 'open' },
-        { id: 'presente', title: 'Presente', icon: 'wind', color: 'var(--hex-presente)', angle: -30, pillar: 'centered' },
-        { id: 'yo', title: 'Yo', icon: 'eye', color: 'var(--hex-yo)', angle: 30, pillar: 'centered' },
-        { id: 'importa', title: 'Valores', icon: 'target', color: 'var(--hex-valores)', angle: 90, pillar: 'engaged' },
-        { id: 'accion', title: 'Acción', icon: 'check-circle', color: 'var(--hex-accion)', angle: 150, pillar: 'engaged' },
-        { id: 'analisis', title: 'Análisis', icon: 'search', color: 'var(--hex-analisis)', angle: 210, pillar: 'open' },
-        { id: 'resumen', title: 'Resumen', icon: 'clipboard', color: 'var(--color-primary)', isSpecial: true }
-    ];
+// The six processes in their usual arrangement. Functional analysis is not one
+// of them — it is how the clinician decides which one to work on — so it sits
+// below the diagram as a tool of its own.
+const PROCESSES = [
+    { id: 'presente', title: 'Presente', name: 'Contacto con el momento presente', icon: 'wind', color: 'var(--hex-presente)', angle: -90 },
+    { id: 'importa', title: 'Valores', name: 'Valores', icon: 'target', color: 'var(--hex-valores)', angle: -30 },
+    { id: 'accion', title: 'Acción', name: 'Acción comprometida', icon: 'check-circle', color: 'var(--hex-accion)', angle: 30 },
+    { id: 'yo', title: 'Yo observador', name: 'Yo como contexto', icon: 'eye', color: 'var(--hex-yo)', angle: 90 },
+    { id: 'defusion', title: 'Defusión', name: 'Defusión cognitiva', icon: 'message-circle', color: 'var(--hex-abrirse)', angle: 150 },
+    { id: 'aceptacion', title: 'Aceptación', name: 'Aceptación', icon: 'lock-open', color: 'var(--hex-aceptacion)', angle: 210 }
+];
 
-    const processPoints = points.filter(p => !p.isSpecial);
-    const centerX = 200, centerY = 200, radius = 135;
-    const getCoords = (angle, r) => ({
-        x: centerX + r * Math.cos((angle * Math.PI) / 180),
-        y: centerY + r * Math.sin((angle * Math.PI) / 180)
-    });
+const PILLARS = [
+    { label: 'Abrirse', color: 'var(--hex-abrirse)', points: ['aceptacion', 'defusion'], labelAt: [83, 200] },
+    { label: 'Estar presente', color: 'var(--hex-presente)', points: ['presente', 'yo'], labelAt: [200, 128] },
+    { label: 'Hacer lo que importa', color: 'var(--hex-valores)', points: ['importa', 'accion'], labelAt: [317, 200] }
+];
 
-    const pillars = {
-        open: { label: 'Abierto', color: 'var(--hex-abrirse)', points: ['abrirse', 'analisis'] },
-        centered: { label: 'Centrado', color: 'var(--hex-presente)', points: ['presente', 'yo'] },
-        engaged: { label: 'Comprometido', color: 'var(--hex-valores)', points: ['importa', 'accion'] }
-    };
+const C = 200, RADIUS = 135;
+const at = (angle, r = RADIUS) => ({
+    x: C + r * Math.cos((angle * Math.PI) / 180),
+    y: C + r * Math.sin((angle * Math.PI) / 180)
+});
+
+export function renderHexaflexModule(container, deps) {
+    const { loadModule, togglePause, sessionMenu } = deps;
+    const isTriflex = state.viewMode === 'triflex';
+
+    const pillarLines = () => PILLARS.map(p => {
+        const [a, b] = p.points.map(id => at(PROCESSES.find(x => x.id === id).angle));
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="triflex-pillar" stroke="${p.color}" />`;
+    }).join('');
+    const pillarLabels = () => PILLARS.map(p => {
+        const words = p.label === 'Hacer lo que importa' ? ['Hacer lo', 'que importa'] : [p.label];
+        return `<text class="pillar-label" text-anchor="middle">${words.map((w, i) => `<tspan x="${p.labelAt[0]}" y="${p.labelAt[1] + i * 15}">${w}</tspan>`).join('')}</text>`;
+    }).join('');
 
     container.innerHTML = `
-        <div class="module-view" role="main" aria-labelledby="main-heading">
-            <header>
-                <div class="brand">ACT In-Session</div>
-                <div style="display: flex; gap: 0.4rem; align-items: center;">
-                    <button class="btn-ghost btn-icon" id="btn-pause" aria-label="Pausar sesión" title="Pausar sesión"><i data-lucide="pause" style="width: 1.1rem; height: 1.1rem;"></i></button>
-                    <button class="btn-ghost btn-icon" id="btn-import-session" aria-label="Cargar sesión desde archivo" title="Cargar sesión (.json)"><i data-lucide="folder-open" style="width: 1.1rem; height: 1.1rem;"></i></button>
-                    <button class="btn-ghost btn-icon" id="btn-export-session" aria-label="Exportar sesión a archivo" title="Exportar sesión (.json)"><i data-lucide="download" style="width: 1.1rem; height: 1.1rem;"></i></button>
-                    <button class="btn-ghost btn-icon" id="btn-new-session" aria-label="Nueva sesión" title="Nueva sesión"><i data-lucide="file-plus" style="width: 1.1rem; height: 1.1rem;"></i></button>
+        <div class="module-view" aria-labelledby="main-heading">
+            <div class="session-bar" role="group" aria-label="Sesión">
+                <button type="button" class="btn-ghost" id="btn-pause"><i data-lucide="pause"></i>Pausar</button>
+                <button type="button" class="btn-ghost" id="btn-import-session" title="Cargar una sesión desde un archivo .json"><i data-lucide="folder-open"></i>Cargar</button>
+                <button type="button" class="btn-ghost" id="btn-export-session" title="Exportar la sesión a un archivo .json"><i data-lucide="download"></i>Exportar</button>
+                <button type="button" class="btn-ghost" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva</button>
+            </div>
+
+            <div class="home-head">
+                <h2 id="main-heading" tabindex="-1">Elige un proceso</h2>
+                <div class="view-switch" role="group" aria-label="Vista del modelo">
+                    <button type="button" class="btn-toggle ${isTriflex ? '' : 'active'}" id="toggle-hex" aria-pressed="${!isTriflex}">Hexaflex</button>
+                    <button type="button" class="btn-toggle ${isTriflex ? 'active' : ''}" id="toggle-tri" aria-pressed="${isTriflex}">Triflex</button>
                 </div>
-            </header>
-
-            <section class="glass-card" style="text-align: center; margin-bottom: 2rem;">
-                <h2 id="main-heading" style="font-size: 1.5rem; color: var(--color-primary);">Procesos ACT</h2>
-                <p class="clinical-note">Propiciando flexibilidad psicológica en el consultante.</p>
-            </section>
-
-            <nav class="view-switch" aria-label="Cambiar vista de procesos">
-                <button class="btn-toggle ${state.viewMode === 'hexaflex' ? 'active' : ''}" id="toggle-hex">Hexaflex</button>
-                <button class="btn-toggle ${state.viewMode === 'triflex' ? 'active' : ''}" id="toggle-tri">Triflex</button>
-            </nav>
+            </div>
 
             <div class="hexaflex-container">
-                <svg viewBox="0 0 400 400" class="hexaflex-svg" role="img" aria-label="Diagrama interactivo de procesos ACT">
-                    <defs>
-                        <radialGradient id="centerGradient" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.3" />
-                            <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0" />
-                        </radialGradient>
-                        ${points.map(p => `
-                            <linearGradient id="grad-${p.id}" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="${p.color}" stop-opacity="0.8" />
-                                <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0.2" />
-                            </linearGradient>
-                        `).join('')}
-                    </defs>
-
-                    ${state.viewMode === 'triflex' ? `
-                        ${Object.values(pillars).map(p => {
-        const p1 = points.find(pt => pt.id === p.points[0]);
-        const p2 = points.find(pt => pt.id === p.points[1]);
-        const c1 = getCoords(p1.angle, radius);
-        const c2 = getCoords(p2.angle, radius);
-        return `
-                                <g class="triflex-group">
-                                    <path d="M ${centerX} ${centerY} L ${c1.x} ${c1.y} L ${c2.x} ${c2.y} Z" fill="${p.color}" fill-opacity="0.05" />
-                                    <line x1="${c1.x}" y1="${c1.y}" x2="${c2.x}" y2="${c2.y}" class="triflex-pillar" stroke="${p.color}" />
-                                    <text x="${(c1.x + c2.x) / 2}" y="${(c1.y + c2.y) / 2}" class="hex-label" style="fill: ${p.color}; font-size: 10px; opacity: 0.6;">${p.label}</text>
-                                </g>
-                            `;
+                <svg viewBox="0 0 400 400" class="hexaflex-svg" role="group" aria-label="Procesos de flexibilidad psicológica">
+                    ${isTriflex ? pillarLines() : PROCESSES.map((p, i) => {
+        const a = at(p.angle), b = at(PROCESSES[(i + 1) % 6].angle);
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="hex-line" />
+                <line x1="${C}" y1="${C}" x2="${a.x}" y2="${a.y}" class="hex-line" />`;
     }).join('')}
-                    ` : `
-                        <polygon points="${processPoints.map(p => {
-        const c = getCoords(p.angle, radius);
-        return `${c.x},${c.y}`;
-    }).join(' ')}" class="hex-line" style="stroke-dasharray: none; opacity: 0.15;" />
-                        
-                        ${processPoints.map((p, i) => {
-        const target = processPoints[(i + 1) % processPoints.length];
-        const start = getCoords(p.angle, radius);
-        const end = getCoords(target.angle, radius);
-        return `<line x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" class="hex-line-gradient" stroke="url(#grad-${p.id})" />`;
-    }).join('')}
-                    `}
+                    <circle cx="${C}" cy="${C}" r="46" class="hex-core" />
+                    <text x="${C}" y="${C - 3}" class="hex-core-label">Flexibilidad</text>
+                    <text x="${C}" y="${C + 11}" class="hex-core-label">psicológica</text>
+                    ${isTriflex ? pillarLabels() : ''}
 
-                    <!-- Core -->
-                    <g class="pulse-center">
-                        <circle cx="${centerX}" cy="${centerY}" r="60" fill="url(#centerGradient)" />
-                        <circle cx="${centerX}" cy="${centerY}" r="42" fill="var(--color-bg)" stroke="var(--color-primary)" stroke-width="2" />
-                        <text x="${centerX}" y="${centerY + 5}" text-anchor="middle" fill="var(--color-primary)" style="font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;">Flexible</text>
-                    </g>
-
-                    ${points.filter(p => !p.isSpecial).map(p => {
-        const c = getCoords(p.angle, radius);
-        const labelAngle = p.angle;
-        const labelDist = radius + 55;
-        const labelC = getCoords(labelAngle, labelDist);
-
+                    ${PROCESSES.map(p => {
+        const c = at(p.angle);
+        const labelY = p.angle === -90 ? c.y - 34 : c.y + 44;
         return `
-                            <g class="hex-vertex animate-entrance" data-target="${p.id}" role="button" aria-label="Proceso: ${p.title}" tabindex="0" style="color: ${p.color};">
-                                <circle cx="${c.x}" cy="${c.y}" r="22" fill="var(--color-bg)" stroke="currentColor" stroke-width="2" />
-                                <foreignObject x="${c.x - 12}" y="${c.y - 12}" width="24" height="24">
-                                    <div style="color: currentColor; display: flex; align-items: center; justify-content: center;">
-                                        <i data-lucide="${p.icon}" style="width: 20px; height: 20px;"></i>
-                                    </div>
-                                </foreignObject>
-                                <text x="${labelC.x}" y="${labelC.y}" class="hex-label" style="fill: ${p.color};">${p.title}</text>
-                            </g>
-                        `;
+                        <g class="hex-vertex animate-entrance" data-target="${p.id}" role="button" aria-label="${p.name}" tabindex="0" style="color: ${p.color};">
+                            <rect x="${c.x - 52}" y="${Math.min(c.y - 30, labelY - 14)}" width="104" height="${p.angle === -90 ? 82 : 82}" rx="14" class="hex-hit" />
+                            <circle cx="${c.x}" cy="${c.y}" r="26" fill="var(--color-bg)" stroke="currentColor" stroke-width="2" />
+                            <foreignObject x="${c.x - 12}" y="${c.y - 12}" width="24" height="24">
+                                <div class="hex-icon"><i data-lucide="${p.icon}"></i></div>
+                            </foreignObject>
+                            <text x="${c.x}" y="${labelY}" class="hex-label">${p.title}</text>
+                        </g>
+                    `;
     }).join('')}
                 </svg>
             </div>
 
-            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1rem;">
-                <button class="btn-primary" id="btn-open-estres" style="background: var(--glass-bg); color: #f59e0b; border: 1px solid #f59e0b; box-shadow: none;">
-                    <i data-lucide="cup-soda" style="width: 1.1rem; height: 1.1rem; vertical-align: middle; margin-right: 0.3rem;"></i> Vaso de Estrés
+            <div class="home-tools">
+                <button type="button" class="home-tool" data-target="analisis" style="--module-color: var(--hex-analisis);">
+                    <i data-lucide="search"></i><span><strong>Análisis funcional</strong><small>Matriz y coste de evitar</small></span>
                 </button>
-                <button class="btn-primary" id="btn-session-summary" style="background: var(--glass-bg); color: var(--color-primary); border: 1px solid var(--color-primary); box-shadow: none;">
-                    <i data-lucide="clipboard-list" style="width: 1.1rem; height: 1.1rem; vertical-align: middle; margin-right: 0.3rem;"></i> Resumen de Sesión
+                <button type="button" class="home-tool" data-target="estres" id="btn-open-estres" style="--module-color: var(--color-accent);">
+                    <i data-lucide="cup-soda"></i><span><strong>Vaso de estrés</strong><small>La carga y qué hago con ella</small></span>
+                </button>
+                <button type="button" class="home-tool" data-target="resumen" id="btn-session-summary" style="--module-color: var(--color-primary);">
+                    <i data-lucide="clipboard-list"></i><span><strong>Resumen de sesión</strong><small>Revisar, imprimir o exportar</small></span>
                 </button>
             </div>
         </div>
     `;
 
-    // Event Listeners
-    document.getElementById('toggle-hex')?.addEventListener('click', () => { state.viewMode = 'hexaflex'; renderHexaflexModule(container, { modules, loadModule, renderHome, togglePause, sessionMenu }); });
-    document.getElementById('toggle-tri')?.addEventListener('click', () => { state.viewMode = 'triflex'; renderHexaflexModule(container, { modules, loadModule, renderHome, togglePause, sessionMenu }); });
+    const setView = (mode) => {
+        state.viewMode = mode;
+        renderHexaflexModule(container, deps);
+        document.getElementById(mode === 'triflex' ? 'toggle-tri' : 'toggle-hex')?.focus({ preventScroll: true });
+    };
+    document.getElementById('toggle-hex')?.addEventListener('click', () => setView('hexaflex'));
+    document.getElementById('toggle-tri')?.addEventListener('click', () => setView('triflex'));
 
     document.getElementById('btn-pause')?.addEventListener('click', togglePause);
     document.getElementById('btn-import-session')?.addEventListener('click', () => sessionMenu?.onImport?.());
     document.getElementById('btn-export-session')?.addEventListener('click', () => { saveState(); sessionMenu?.onExport?.(); });
     document.getElementById('btn-new-session')?.addEventListener('click', () => sessionMenu?.onNew?.());
-    document.getElementById('btn-session-summary')?.addEventListener('click', () => loadModule('resumen'));
-    document.getElementById('btn-open-estres')?.addEventListener('click', () => loadModule('estres'));
 
     lucide.createIcons();
     animateHexaflexEntrance('.animate-entrance');
 
-    document.querySelectorAll('.hex-vertex').forEach(vertex => {
-        const handleAction = () => {
-            const target = vertex.getAttribute('data-target');
-            if (target) loadModule(target);
-        };
-        vertex.addEventListener('click', handleAction);
-        vertex.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') handleAction(); });
+    container.querySelectorAll('[data-target]').forEach(el => {
+        const open = () => loadModule(el.dataset.target);
+        el.addEventListener('click', open);
+        if (el.tagName !== 'BUTTON') {
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+            });
+        }
     });
 }

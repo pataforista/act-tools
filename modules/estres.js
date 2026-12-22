@@ -1,453 +1,299 @@
 /**
  * ACT In-Session - Vaso de Estrés Module
  *
- * ACT-consistent redesign (replaces the UNSW "empty the bucket" coping model).
- * The cup is NOT something to empty: naming the load is *contact*, not avoidance.
- * Responses to the load are sorted by workability — acercan a lo que importa vs
- * alejan (evitación) — and NEITHER empties the cup. The insight the patient reaches
- * by doing, not by being told: se puede llevar el vaso lleno y aun así moverse
- * hacia lo que importa.
+ * The cup is NOT something to empty: naming the load is *contact*, not
+ * avoidance. Responses are sorted by workability — acercan / alejan — and
+ * NEITHER empties the cup. More willingness is a bigger cup holding the same
+ * liquid: the relationship changes, not the load.
+ *
+ * No percentages: the app used to assign a number to each stressor ("Ruptura
+ * 25%"). How much something weighs is the person's to say, in words.
  */
 
 import { state, saveState } from '../core/state.js';
-import { renderGuideBadge, attachGuideBadgeEvents, showToast } from '../ui/utils.js';
+import { renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, showToast } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-// A bigger cup = more capacity/willingness → the same load fills it less.
-// This overturns the old agenda: the relationship changes, not the level.
 const CAPACITY = { small: 1.3, medium: 1.0, large: 0.75 };
+
+// `pct` stays as the stored field so exported sessions keep loading.
+const WEIGHTS = [
+    { pct: 8, label: 'pesa poco' },
+    { pct: 15, label: 'pesa' },
+    { pct: 25, label: 'pesa mucho' }
+];
+const weightIndex = (pct) => (pct <= 10 ? 0 : pct <= 15 ? 1 : 2);
+export const weightLabel = (pct) => WEIGHTS[weightIndex(Number(pct) || 0)].label;
 
 const STRESSORS = [
     {
         category: 'Trabajo / Estudio',
         icon: 'briefcase',
         items: [
-            { label: 'Mucho trabajo', pct: 15 },
-            { label: 'Plazo de entrega', pct: 20 },
-            { label: 'Examen', pct: 15 },
-            { label: 'Reunión difícil', pct: 10 },
-            { label: 'Error cometido', pct: 10 },
-            { label: 'Presentación', pct: 15 },
+            'Mucho trabajo',
+            'Plazo de entrega',
+            'Examen',
+            'Reunión difícil',
+            'Error cometido',
+            'Presentación',
         ]
     },
     {
         category: 'Relaciones',
         icon: 'users',
         items: [
-            { label: 'Discusión', pct: 15 },
-            { label: 'Soledad', pct: 10 },
-            { label: 'Conflicto familiar', pct: 15 },
-            { label: 'Ruptura', pct: 25 },
-            { label: 'Malentendido', pct: 10 },
+            'Discusión',
+            'Soledad',
+            'Conflicto familiar',
+            'Ruptura',
+            'Malentendido',
         ]
     },
     {
         category: 'Economía',
         icon: 'wallet',
         items: [
-            { label: 'Deudas', pct: 15 },
-            { label: 'Trabajo inestable', pct: 20 },
-            { label: 'Gasto inesperado', pct: 10 },
+            'Deudas',
+            'Trabajo inestable',
+            'Gasto inesperado',
         ]
     },
     {
         category: 'Salud',
         icon: 'activity',
         items: [
-            { label: 'Dolor crónico', pct: 15 },
-            { label: 'Insomnio', pct: 10 },
-            { label: 'Enfermedad', pct: 20 },
-            { label: 'Cansancio', pct: 10 },
+            'Dolor crónico',
+            'Insomnio',
+            'Enfermedad',
+            'Cansancio',
         ]
     },
     {
         category: 'Vida diaria',
         icon: 'clock',
         items: [
-            { label: 'Poco tiempo', pct: 10 },
-            { label: 'Tráfico / transporte', pct: 5 },
-            { label: 'Ruido / molestias', pct: 5 },
-            { label: 'Noticias', pct: 5 },
-            { label: 'Demasiadas decisiones', pct: 10 },
+            'Poco tiempo',
+            'Tráfico / transporte',
+            'Ruido / molestias',
+            'Noticias',
+            'Demasiadas decisiones',
         ]
     }
 ];
 
-// Paper cup SVG. Level is shown by liquid height with a single neutral hue — no
-// green="safe" / red="danger" valence, which would smuggle back a control agenda.
-function buildCupSVG(percent) {
-    const TOP_Y = 22, BTM_Y = 264, CUP_H = BTM_Y - TOP_Y;
-    const liqTopY = TOP_Y + CUP_H * (1 - percent / 100);
-    const liqH = CUP_H * (percent / 100);
-    const liqTop = '#38bdf8', liqBot = '#0369a1';
-
+// The drawing scales with 1/√factor so the liquid keeps the same area whatever
+// the capacity: a wider cup visibly holds the same amount with more room.
+// One neutral hue: green="safe" / red="danger" would bring the control agenda back.
+function buildCupSVG(rawLoad, size) {
+    const scale = 1 / Math.sqrt(CAPACITY[size]);
+    const percent = Math.min(100, Math.max(0, rawLoad * CAPACITY[size]));
+    const TOP = 14, BOTTOM = 206, H = BOTTOM - TOP;
+    const y = TOP + H * (1 - percent / 100);
     return `
-    <div style="filter: drop-shadow(0 10px 28px rgba(0,0,0,0.65));">
-      <svg viewBox="0 0 200 280" width="148" height="207" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <clipPath id="cup-clip">
-            <path d="M19,${TOP_Y} L181,${TOP_Y} L161,${BTM_Y} L39,${BTM_Y} Z"/>
-          </clipPath>
-          <linearGradient id="liq-g" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${liqTop}"/>
-            <stop offset="100%" stop-color="${liqBot}"/>
-          </linearGradient>
-          <linearGradient id="rim-g" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#d8d8d8"/>
-          </linearGradient>
-          <linearGradient id="body-g" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#e8e8e8"/>
-            <stop offset="50%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#e8e8e8"/>
-          </linearGradient>
-        </defs>
-
-        <!-- White cup body -->
-        <path d="M19,${TOP_Y} L181,${TOP_Y} L161,${BTM_Y} L39,${BTM_Y} Z" fill="url(#body-g)"/>
-
-        <!-- Liquid fill (clipped) -->
-        <g clip-path="url(#cup-clip)">
-          <rect x="0" y="${liqTopY}" width="200" height="${Math.max(0, liqH)}" fill="url(#liq-g)" opacity="0.85"/>
-          ${percent > 2 ? `<rect x="0" y="${liqTopY}" width="200" height="5" fill="rgba(255,255,255,0.35)"/>` : ''}
-        </g>
-
-        <!-- Brushstroke decoration (teal + purple, always on top of liquid) -->
-        <g clip-path="url(#cup-clip)">
-          <path d="M-5,18 C45,-6 130,8 210,30 C222,85 200,115 162,122 C108,142 32,120 -5,96 Z"
-                fill="#00b4d8"/>
-          <path d="M32,114 C88,88 162,95 208,110 C212,142 192,158 156,150 C98,160 28,150 32,114 Z"
-                fill="#48cae4" opacity="0.65"/>
-          <path d="M25,30 C82,10 162,24 204,42 L204,52 C162,32 82,20 20,44 Z" fill="white" opacity="0.28"/>
-          <path d="M-5,62 C42,46 114,52 194,66 L194,76 C114,60 42,56 -5,72 Z" fill="white" opacity="0.18"/>
-          <path d="M-5,88 C52,65 148,78 212,94 C214,120 206,130 192,126 C132,120 38,122 -5,120 Z"
-                fill="#9b5de5" opacity="0.82"/>
-          <path d="M5,98 C58,80 152,90 200,104 C200,114 196,118 188,115 C132,110 50,110 5,117 Z"
-                fill="#4c1d95" opacity="0.5"/>
-          <circle cx="145" cy="135" r="18" fill="#00b4d8" opacity="0.35"/>
-          <circle cx="160" cy="148" r="10" fill="#48cae4" opacity="0.3"/>
-          <circle cx="55" cy="130" r="8"  fill="#00b4d8" opacity="0.25"/>
-        </g>
-
-        <!-- Cup side sheen (right edge highlight) -->
-        <path d="M175,${TOP_Y + 4} L161,${BTM_Y - 4}" stroke="rgba(255,255,255,0.5)" stroke-width="3" stroke-linecap="round"/>
-
-        <!-- Cup outline -->
-        <path d="M19,${TOP_Y} L181,${TOP_Y} L161,${BTM_Y} L39,${BTM_Y} Z"
-              fill="none" stroke="rgba(180,180,180,0.6)" stroke-width="2"/>
-
-        <!-- Rim ellipse -->
-        <ellipse cx="100" cy="${TOP_Y}" rx="82" ry="9" fill="url(#rim-g)" stroke="#bbbbbb" stroke-width="1.5"/>
-
-      </svg>
-    </div>`;
+        <svg class="cup" viewBox="0 0 180 220" style="width: ${Math.round(118 * scale)}px;" role="img" aria-label="Vaso con carga">
+            <defs><clipPath id="cup-clip"><path d="M14,${TOP} L166,${TOP} L146,${BOTTOM} L34,${BOTTOM} Z"/></clipPath></defs>
+            <g clip-path="url(#cup-clip)">
+                <rect x="0" y="${TOP}" width="180" height="${H}" class="cup-glass"/>
+                <rect x="0" y="${y}" width="180" height="${BOTTOM - y}" class="cup-liquid"/>
+                ${percent > 2 ? `<rect x="0" y="${y}" width="180" height="4" class="cup-surface"/>` : ''}
+            </g>
+            <path d="M14,${TOP} L34,${BOTTOM} L146,${BOTTOM} L166,${TOP}" class="cup-outline"/>
+        </svg>
+    `;
 }
 
 export function renderEstresModule(container, config, { renderHome }) {
-    state.persistence.estres ??= { cupSize: 'medium', load: [], responses: [] };
     const est = state.persistence.estres;
-    if (!Array.isArray(est.load)) est.load = [];
-    if (!Array.isArray(est.responses)) est.responses = [];
-    if (!CAPACITY[est.cupSize]) est.cupSize = 'medium';
-
     let activeTab = 'carga';
     let responseDraft = '';
-    // Animate the entrance only once; re-rendering on every interaction would
-    // otherwise restart the fade-in and make the whole module flicker.
-    let firstRender = true;
-    let scrollPos = 0;
-
-    const factor = () => CAPACITY[est.cupSize];
-    const rawLoad = () => est.load.reduce((a, s) => a + (s.pct || 0), 0);
-    const percent = () => Math.min(100, Math.max(0, rawLoad() * factor()));
+    let loadDraft = '';
 
     const guide = renderGuideBadge({
-        trigger: 'El paciente describe acumulación de estrés o intenta "vaciar" su malestar. Útil para desactivar la agenda de control y separar la carga (lo que está) de la respuesta (lo que hace con ella).',
-        intro: 'Este vaso muestra lo que estás llevando ahora. No vamos a vaciarlo luchando. Vamos a mirar qué haces con la carga, y si eso te acerca o te aleja de lo que importa.',
+        trigger: 'El paciente describe acumulación de estrés o intenta «vaciar» su malestar. Útil para separar la carga (lo que está) de la respuesta (lo que hace con ella).',
+        intro: 'Este vaso muestra lo que llevas ahora. No vamos a vaciarlo luchando. Vamos a mirar qué haces con la carga, y si eso te acerca o te aleja de lo que importa.',
         questions: [
             '¿Qué estás llevando ahora mismo?',
             'Cuando aparece la presión, ¿qué haces? ¿Te acerca o te aleja?',
-            '¿Puedes llevar el vaso lleno y aun así moverte hacia lo que importa?'
+            'Con el vaso así, ¿qué movimiento pequeño es posible?'
         ],
-        abort: 'El paciente usa el ejercicio para buscar cómo bajar el nivel. Nombrar la agenda de control y volver a la disposición.'
+        abort: 'El paciente busca cómo bajar el nivel, o elige «amplio» para que el vaso se vea menos lleno. Nombrar la agenda de control y volver a la disposición. Si la carga se puede resolver (una deuda, un conflicto), eso también es acción: hablarlo.'
     });
 
-    function addLoad(label, pct) {
-        est.load.push({ label, pct });
-        saveState();
-        renderInner();
-    }
-
-    function buildChipPanel(groups) {
-        return groups.map(g => `
-            <div style="margin-bottom: 0.85rem;">
-                <p style="font-size: 0.72rem; font-weight: 700; color: var(--color-text-secondary); letter-spacing: 0.05em; margin: 0 0 0.4rem; text-transform: uppercase;">
-                    <i data-lucide="${g.icon}" style="width: 0.85rem; height: 0.85rem; vertical-align: middle; margin-right: 0.3rem;"></i>${g.category}
-                </p>
-                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-                    ${g.items.map(item => `
-                        <button class="estres-chip"
-                            data-label="${item.label.replace(/"/g, '&quot;')}"
-                            data-pct="${item.pct}"
-                            style="padding: 0.35rem 0.7rem; border-radius: 20px; border: 1px solid rgba(56,189,248,0.4); background: rgba(56,189,248,0.1); color: #7dd3fc; font-size: 0.8rem; cursor: pointer; transition: var(--transition-base); touch-action: manipulation; white-space: nowrap;">
-                            ${item.label}
-                            <span style="opacity: 0.65; font-size: 0.7rem; margin-left: 3px;">+${item.pct}%</span>
-                        </button>
-                    `).join('')}
-                </div>
+    container.innerHTML = `
+        <div class="module-view animate-slide-up">
+            ${renderModuleHeader(config)}
+            <div class="tool-content">
+                ${guide}
+                <div id="estres-body"></div>
             </div>
-        `).join('');
-    }
+        </div>
+    `;
+    attachHeaderEvents(renderHome);
+    attachGuideBadgeEvents(container);
+    const body = container.querySelector('#estres-body');
 
-    function renderInner() {
-        const scrollArea = container.querySelector('#estres-scroll-area');
-        if (scrollArea) scrollPos = scrollArea.scrollTop;
+    const statusText = () => {
+        const pct = est.load.reduce((a, s) => a + (s.pct || 0), 0) * CAPACITY[est.cupSize];
+        if (!est.load.length) return '¿Qué estás llevando ahora?';
+        if (pct >= 100) return 'El vaso rebosa. Aun así, puedes elegir hacia dónde te mueves.';
+        return 'Esto es lo que llevas. Nota cómo es llevarlo.';
+    };
 
-        const pct = percent();
+    const renderInner = (focusSel) => {
+        const scroll = body.querySelector('#estres-scroll-area')?.scrollTop || 0;
         const toward = est.responses.filter(r => r.dir === 'toward');
         const away = est.responses.filter(r => r.dir === 'away');
 
-        let statusText;
-        if (pct >= 100) statusText = 'El vaso rebosa. Aun así, puedes elegir hacia dónde te mueves.';
-        else if (pct >= 85) statusText = 'El vaso está muy lleno. Nota cómo es llevarlo ahora.';
-        else if (pct >= 50) statusText = 'Estás llevando una carga. Nota su peso.';
-        else if (pct <= 15) statusText = 'El vaso lleva poca carga en este momento.';
-        else statusText = 'Hay algo de carga en el vaso. Solo nótala.';
-
-        container.innerHTML = `
-            <div class="module-view${firstRender ? ' animate-scale-in' : ''}" style="display: flex; flex-direction: column; gap: 1.25rem;">
-
-                <header class="tool-header" style="border-bottom: 2px solid #38bdf8; padding-bottom: 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <i data-lucide="cup-soda" style="width: 1.5rem; height: 1.5rem; color: #38bdf8;"></i>
-                        <div>
-                            <h2 style="font-size: 1.1rem; color: #38bdf8;">Vaso de Estrés</h2>
-                            <p style="font-size: 0.75rem; color: var(--color-text-secondary);">Lo que llevas ahora</p>
-                        </div>
-                    </div>
-                    <button class="btn-ghost" id="btn-estres-back">← Inicio</button>
-                </header>
-
-                ${guide}
-
-                <!-- Capacidad / espacio -->
-                <div>
-                    <p style="font-size: 0.72rem; color: var(--color-text-secondary); margin: 0 0 0.4rem;">Espacio que sientes para llevar la carga hoy</p>
-                    <div style="display: flex; gap: 0.5rem; width: 100%;">
-                        ${[['small', 'Poco', '#38bdf8'], ['medium', 'Medio', '#38bdf8'], ['large', 'Amplio', '#38bdf8']].map(([size, label, col]) => `
-                            <button class="estres-size-btn ${est.cupSize === size ? 'active' : ''}"
-                                data-size="${size}"
-                                style="flex: 1; padding: 0.6rem 0.25rem; border-radius: var(--radius-sm); border: 2px solid ${est.cupSize === size ? col : 'var(--glass-border)'}; background: ${est.cupSize === size ? col + '22' : 'transparent'}; color: ${est.cupSize === size ? col : 'var(--color-text-secondary)'}; font-weight: 600; font-size: 0.78rem; cursor: pointer; transition: var(--transition-base);">
-                                ${label}
-                            </button>
+        body.innerHTML = `
+            <div class="cup-stage">
+                ${buildCupSVG(est.load.reduce((a, s) => a + (s.pct || 0), 0), est.cupSize)}
+                <div class="cup-side">
+                    <p class="cup-status" aria-live="polite">${statusText()}</p>
+                    <span class="field-label" id="cap-label">Espacio que sientes para llevarlo</span>
+                    <div class="btn-trio" role="group" aria-labelledby="cap-label">
+                        ${[['small', 'Poco'], ['medium', 'Medio'], ['large', 'Amplio']].map(([size, label]) => `
+                            <button type="button" class="btn-toggle ${est.cupSize === size ? 'active' : ''}" data-size="${size}" aria-pressed="${est.cupSize === size}">${label}</button>
                         `).join('')}
                     </div>
+                    ${est.load.length ? '<p class="hint">La carga es la misma. Cambia el espacio.</p>' : ''}
                 </div>
-
-                <!-- Vaso visual + estado -->
-                <div style="display: flex; flex-direction: column; align-items: center; gap: 0.75rem;">
-                    ${buildCupSVG(pct)}
-                    <div style="width: 100%; padding: 0.75rem 1rem; border-radius: var(--radius-md); text-align: center; font-size: 0.9rem; color: var(--color-text-secondary); background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.2);">
-                        ${statusText}
-                    </div>
-                </div>
-
-                <!-- Vida en movimiento (crece con las respuestas que acercan) -->
-                <div class="glass-card" style="padding: 0.9rem 1rem;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-                        <h3 style="font-size: 0.82rem; color: #10b981; margin: 0; display: flex; align-items: center; gap: 0.35rem;"><i data-lucide="activity" style="width: 1rem; height: 1rem;"></i> Acciones comprometidas en curso</h3>
-                        <span style="font-size: 0.7rem; color: var(--color-text-secondary);">${toward.length} paso${toward.length === 1 ? '' : 's'}</span>
-                    </div>
-                    ${toward.length
-                ? `<div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">${toward.map(t => `<span style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; background: rgba(16,185,129,0.15); color: #34d399; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm);"><i data-lucide="check" style="width: 0.8rem; height: 0.8rem;"></i> ${esc(t.text)}</span>`).join('')}</div>
-                       <p style="font-size: 0.72rem; color: var(--color-text-secondary); margin: 0.5rem 0 0;">El vaso sigue lleno. Tu vida se mueve igual.</p>`
-                : `<p style="font-size: 0.75rem; color: var(--color-text-secondary); margin: 0; opacity: 0.7;">Todavía no marcaste un movimiento hacia lo que importa.</p>`
-            }
-                </div>
-
-                <!-- Tabs: Carga / Respuestas -->
-                <div class="glass-card" style="padding: 0; overflow: hidden;">
-                    <div class="fab-safe" style="display: flex; border-bottom: 1px solid var(--glass-border);">
-                        <button class="estres-tab ${activeTab === 'carga' ? 'active' : ''}" data-tab="carga"
-                            style="flex: 1; padding: 0.75rem; border: none; background: ${activeTab === 'carga' ? 'rgba(56,189,248,0.15)' : 'transparent'}; color: ${activeTab === 'carga' ? '#7dd3fc' : 'var(--color-text-secondary)'}; font-weight: 700; font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid ${activeTab === 'carga' ? '#7dd3fc' : 'transparent'}; transition: var(--transition-base);">
-                            Carga acumulada
-                        </button>
-                        <button class="estres-tab ${activeTab === 'respuestas' ? 'active' : ''}" data-tab="respuestas"
-                            style="flex: 1; padding: 0.75rem; border: none; background: ${activeTab === 'respuestas' ? 'rgba(16,185,129,0.15)' : 'transparent'}; color: ${activeTab === 'respuestas' ? '#34d399' : 'var(--color-text-secondary)'}; font-weight: 700; font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid ${activeTab === 'respuestas' ? '#34d399' : 'transparent'}; transition: var(--transition-base);">
-                            Respuestas funcionales
-                        </button>
-                    </div>
-                    <div id="estres-scroll-area" style="padding: 1rem; max-height: 300px; overflow-y: auto;">
-                        ${activeTab === 'carga' ? renderCargaTab() : renderRespuestasTab(toward, away)}
-                    </div>
-                </div>
-
-                <button id="btn-estres-reset"
-                    style="background: rgba(255,255,255,0.07); padding: 0.6rem; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); color: var(--color-text-secondary); font-weight: 600; font-size: 0.8rem; cursor: pointer;">
-                    Reiniciar ejercicio
-                </button>
             </div>
-        `;
 
-        firstRender = false;
+            <div class="tool-selector" style="--tabs: 2;" role="group" aria-label="Carga y respuestas">
+                <button type="button" class="btn-tool ${activeTab === 'carga' ? 'active' : ''}" data-tab="carga" aria-pressed="${activeTab === 'carga'}"><span>Lo que llevo</span></button>
+                <button type="button" class="btn-tool ${activeTab === 'respuestas' ? 'active' : ''}" data-tab="respuestas" aria-pressed="${activeTab === 'respuestas'}"><span>Lo que hago con ello</span></button>
+            </div>
+            <section class="panel">
+                ${activeTab === 'carga' ? cargaTab() : respuestasTab(toward, away)}
+            </section>
+            <button type="button" id="btn-estres-reset" class="btn-ghost btn-small btn-block" ${est.load.length || est.responses.length ? '' : 'disabled'}>Reiniciar ejercicio</button>
+        `;
+        const area = body.querySelector('#estres-scroll-area');
+        if (area) area.scrollTop = scroll;
         if (window.lucide) lucide.createIcons();
-        attachGuideBadgeEvents();
         attachEvents();
+        if (focusSel) body.querySelector(focusSel)?.focus({ preventScroll: true });
+    };
 
-        const newScrollArea = container.querySelector('#estres-scroll-area');
-        if (newScrollArea) newScrollArea.scrollTop = scrollPos;
-    }
-
-    function renderCargaTab() {
-        return `
-            <p style="font-size: 0.78rem; color: var(--color-text-secondary); margin: 0 0 0.75rem;">Nombrá lo que estás llevando. Nombrarlo es hacer contacto, no cargar más.</p>
-            ${buildChipPanel(STRESSORS)}
-            <div style="margin-top: 0.5rem; display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
-                <input id="estres-custom-desc" type="text" placeholder="Otra cosa que llevas…"
-                    style="flex: 2; min-width: 120px; padding: 0.45rem 0.75rem; border-radius: 20px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.05); color: var(--color-text-primary); font-size: 0.8rem;">
-                <select id="estres-custom-pct" style="padding: 0.45rem 0.5rem; border-radius: 20px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.05); color: var(--color-text-primary); font-size: 0.8rem;">
-                    <option value="5">5%</option>
-                    <option value="10" selected>10%</option>
-                    <option value="15">15%</option>
-                    <option value="20">20%</option>
-                </select>
-                <button id="btn-custom-load" style="padding: 0.45rem 0.85rem; border-radius: 20px; border: none; background: #0ea5e9; color: white; font-weight: 700; font-size: 0.8rem; cursor: pointer;">Añadir</button>
+    const cargaTab = () => `
+        <p class="hint">Nombrar lo que llevas es hacer contacto con ello, no cargar más.</p>
+        ${est.load.length ? `
+            <p class="field-label">En el vaso. Toca el peso para cambiarlo.</p>
+            <div class="chip-list">
+                ${est.load.map((s, i) => `
+                    <span class="chip">${esc(s.label)}
+                        <button type="button" class="chip-weight" data-weight="${i}" aria-label="${esc(s.label)}: ${weightLabel(s.pct)}. Cambiar peso">${weightLabel(s.pct)}</button>
+                        <button type="button" class="item-remove-btn" data-remove-load="${i}" aria-label="Quitar ${esc(s.label)}">×</button>
+                    </span>
+                `).join('')}
             </div>
+        ` : ''}
+        <div class="input-row">
+            <label for="estres-custom-desc" class="sr-only">Otra cosa que llevas</label>
+            <input id="estres-custom-desc" type="text" class="input-field" placeholder="Con tus palabras…" value="${esc(loadDraft)}" autocomplete="off">
+            <button type="button" id="btn-custom-load" class="btn-primary">Añadir</button>
+        </div>
+        <div id="estres-scroll-area" class="stressor-list">
+            ${STRESSORS.map(g => `
+                <p class="field-label"><i data-lucide="${g.icon}"></i>${g.category}</p>
+                <div class="chip-list">
+                    ${g.items.map(label => `<button type="button" class="chip" data-load="${esc(label)}">${label}</button>`).join('')}
+                </div>
+            `).join('')}
+        </div>
+    `;
 
-            <div style="margin-top: 1rem;">
-                <p style="font-size: 0.72rem; color: var(--color-text-secondary); margin: 0 0 0.4rem;">En el vaso ahora:</p>
-                ${est.load.length === 0
-                ? '<p style="font-size: 0.78rem; opacity: 0.5;">El vaso está vacío.</p>'
-                : `<div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">${est.load.map((s, i) => `
-                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.6rem; border-radius: 16px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); font-size: 0.76rem;">
-                            ${esc(s.label)} <span style="opacity: 0.6;">${s.pct}%</span>
-                            <button class="item-remove-btn btn-remove-load" data-idx="${i}" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0;">×</button>
-                        </span>
-                    `).join('')}</div>`
+    const respuestasTab = (toward, away) => {
+        const group = (title, arr, dir) => `
+            <div class="response-group response-group--${dir}">
+                <h5>${title}</h5>
+                ${arr.length ? `<ul class="row-list">${arr.map(r => `
+                    <li class="row-item"><span>${esc(r.text)}</span>
+                        <button type="button" class="item-remove-btn" data-remove-resp="${est.responses.indexOf(r)}" aria-label="Quitar ${esc(r.text)}">×</button>
+                    </li>`).join('')}</ul>` : '<p class="hint">Nada por ahora.</p>'}
+            </div>
+        `;
+        return `
+            <div class="property-group">
+                <label for="estres-resp-input">Cuando aparece la presión, ¿qué haces?</label>
+                <input id="estres-resp-input" type="text" class="input-field" value="${esc(responseDraft)}" autocomplete="off">
+            </div>
+            <div class="btn-pair">
+                <button type="button" class="btn-dir btn-dir--away" data-dir="away">← Me aleja</button>
+                <button type="button" class="btn-dir btn-dir--toward" data-dir="toward">Me acerca →</button>
+            </div>
+            <p class="hint">¿De lo que importa, o hacia lo que importa? Ninguna de las dos vacía el vaso.</p>
+            ${group('Me aleja', away, 'away')}
+            ${group('Me acerca', toward, 'toward')}
+            ${toward.length && est.load.length ? '<p class="tool-intro">El vaso sigue con su carga, y te mueves hacia lo que importa.</p>' : ''}
+        `;
+    };
+
+    // Remove one entry with undo, the same way for loads and responses.
+    const removeWithUndo = (arr, idx, message) => {
+        const [removed] = arr.splice(idx, 1);
+        saveState();
+        renderInner();
+        showToast(message, {
+            actionLabel: 'Deshacer',
+            onAction: () => {
+                arr.splice(idx, 0, removed);
+                saveState();
+                if (body.isConnected) renderInner();
             }
-            </div>
-        `;
-    }
-
-    function renderRespuestasTab(toward, away) {
-        const responseList = (arr, color, note) => arr.length
-            ? arr.map((r) => {
-                const globalIdx = est.responses.indexOf(r);
-                return `
-                    <div style="display: flex; align-items: center; gap: 0.4rem; background: ${color}14; border: 1px solid ${color}44; border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; margin-bottom: 0.35rem;">
-                        <div style="flex: 1;">
-                            <p style="margin: 0; font-size: 0.8rem;">${esc(r.text)}</p>
-                            <p style="margin: 0.1rem 0 0; font-size: 0.65rem; color: var(--color-text-secondary);">${note}</p>
-                        </div>
-                        <button class="item-remove-btn btn-remove-resp" data-idx="${globalIdx}" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.9rem; line-height: 1;">×</button>
-                    </div>`;
-            }).join('')
-            : '<p style="font-size: 0.75rem; opacity: 0.5; margin: 0 0 0.5rem;">—</p>';
-
-        return `
-            <p style="font-size: 0.78rem; color: var(--color-text-secondary); margin: 0 0 0.75rem;">Con el vaso así de lleno, cuando aparece la presión, ¿qué haces? Clasifica cada respuesta. Ninguna vacía el vaso.</p>
-            <input id="estres-resp-input" type="text" placeholder="Cuando aparece la presión, yo…" value="${esc(responseDraft).replace(/"/g, '&quot;')}"
-                style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); background: rgba(255,255,255,0.05); color: var(--color-text-primary); font-size: 0.82rem; margin-bottom: 0.5rem;">
-            <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
-                <button class="btn-classify" data-dir="away" style="flex: 1; padding: 0.55rem; border-radius: var(--radius-sm); border: 1px solid rgba(239,68,68,0.5); background: rgba(239,68,68,0.1); color: #f87171; font-weight: 600; font-size: 0.76rem; cursor: pointer;">↩ Me aleja (evitación)</button>
-                <button class="btn-classify" data-dir="toward" style="flex: 1; padding: 0.55rem; border-radius: var(--radius-sm); border: 1px solid rgba(16,185,129,0.5); background: rgba(16,185,129,0.1); color: #34d399; font-weight: 600; font-size: 0.76rem; cursor: pointer;">→ Me acerca (a lo que importa)</button>
-            </div>
-
-            <p style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #f87171; margin: 0 0 0.4rem;">Me alejan</p>
-            ${responseList(away, '#ef4444', 'alivio corto · el vaso sigue igual')}
-
-            <p style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #34d399; margin: 0.75rem 0 0.4rem;">Me acercan</p>
-            ${responseList(toward, '#10b981', 'acción valiosa · el vaso sigue lleno, tu vida se mueve')}
-        `;
-    }
+        });
+    };
 
     function attachEvents() {
-        document.getElementById('btn-estres-back')?.addEventListener('click', renderHome);
-
-        container.querySelectorAll('.estres-size-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                est.cupSize = btn.dataset.size;
-                saveState();
-                renderInner();
-            });
-        });
-
-        container.querySelectorAll('.estres-tab').forEach(btn => {
-            btn.addEventListener('click', () => {
-                activeTab = btn.dataset.tab;
-                scrollPos = 0;
-                renderInner();
-            });
-        });
-
-        // Carga
-        container.querySelectorAll('.estres-chip').forEach(btn => {
-            btn.addEventListener('click', () => addLoad(btn.dataset.label, parseInt(btn.dataset.pct)));
-        });
-        const addCustomLoad = () => {
-            const desc = document.getElementById('estres-custom-desc')?.value.trim() || 'Otra carga';
-            const pct = parseInt(document.getElementById('estres-custom-pct')?.value || '10');
-            addLoad(desc, pct);
+        const on = (sel, fn) => body.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => fn(el)));
+        const addLoad = (label) => {
+            est.load.push({ label, pct: WEIGHTS[1].pct });
+            saveState();
         };
-        document.getElementById('btn-custom-load')?.addEventListener('click', addCustomLoad);
-        document.getElementById('estres-custom-desc')?.addEventListener('keydown', e => { if (e.key === 'Enter') addCustomLoad(); });
-        container.querySelectorAll('.btn-remove-load').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const idx = parseInt(btn.dataset.idx);
-                const [removed] = est.load.splice(idx, 1);
-                saveState();
-                renderInner();
-                showToast(`Quitaste "${removed.label}"`, {
-                    actionLabel: 'Deshacer',
-                    onAction: () => {
-                        est.load.splice(idx, 0, removed);
-                        saveState();
-                        renderInner();
-                    }
-                });
-            });
+
+        on('[data-size]', el => { est.cupSize = el.dataset.size; saveState(); renderInner(`[data-size="${est.cupSize}"]`); });
+        on('[data-tab]', el => { activeTab = el.dataset.tab; renderInner(`[data-tab="${activeTab}"]`); });
+        on('[data-load]', el => { addLoad(el.dataset.load); renderInner(`[data-load="${el.dataset.load}"]`); });
+        on('[data-weight]', el => {
+            const i = Number(el.dataset.weight);
+            est.load[i].pct = WEIGHTS[(weightIndex(est.load[i].pct) + 1) % WEIGHTS.length].pct;
+            saveState();
+            renderInner(`[data-weight="${i}"]`);
+        });
+        on('[data-remove-load]', el => removeWithUndo(est.load, Number(el.dataset.removeLoad), 'Quitado del vaso'));
+        on('[data-remove-resp]', el => removeWithUndo(est.responses, Number(el.dataset.removeResp), 'Respuesta quitada'));
+
+        const desc = body.querySelector('#estres-custom-desc');
+        const addCustom = () => {
+            const text = desc.value.trim();
+            if (!text) { desc.focus(); return; }
+            loadDraft = '';
+            addLoad(text);
+            renderInner('#estres-custom-desc');
+        };
+        desc?.addEventListener('input', () => { loadDraft = desc.value; });
+        desc?.addEventListener('keydown', e => { if (e.key === 'Enter') addCustom(); });
+        on('#btn-custom-load', addCustom);
+
+        const resp = body.querySelector('#estres-resp-input');
+        resp?.addEventListener('input', () => { responseDraft = resp.value; });
+        on('[data-dir]', el => {
+            const text = resp.value.trim();
+            if (!text) { resp.focus(); return; }
+            est.responses.push({ text, dir: el.dataset.dir });
+            responseDraft = '';
+            saveState();
+            renderInner('#estres-resp-input');
         });
 
-        // Respuestas
-        const respInput = document.getElementById('estres-resp-input');
-        respInput?.addEventListener('input', e => responseDraft = e.target.value);
-        container.querySelectorAll('.btn-classify').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const text = (document.getElementById('estres-resp-input')?.value || '').trim();
-                if (!text) return;
-                est.responses.push({ text, dir: btn.dataset.dir });
-                responseDraft = '';
-                saveState();
-                renderInner();
-            });
-        });
-        container.querySelectorAll('.btn-remove-resp').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const idx = parseInt(btn.dataset.idx);
-                const [removed] = est.responses.splice(idx, 1);
-                saveState();
-                renderInner();
-                showToast('Respuesta quitada', {
-                    actionLabel: 'Deshacer',
-                    onAction: () => {
-                        est.responses.splice(idx, 0, removed);
-                        saveState();
-                        renderInner();
-                    }
-                });
-            });
-        });
-
-        document.getElementById('btn-estres-reset')?.addEventListener('click', () => {
-            if (confirm('¿Reiniciar el ejercicio? Se borran la carga y las respuestas.')) {
-                est.load = [];
-                est.responses = [];
-                responseDraft = '';
-                activeTab = 'carga';
-                scrollPos = 0;
-                saveState();
-                renderInner();
-            }
+        on('#btn-estres-reset', () => {
+            if (!confirm('¿Reiniciar el ejercicio? Se borran la carga y las respuestas.')) return;
+            est.load.length = 0;
+            est.responses.length = 0;
+            responseDraft = loadDraft = '';
+            activeTab = 'carga';
+            saveState();
+            renderInner();
         });
     }
 

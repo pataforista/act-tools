@@ -70,17 +70,15 @@ export function animateHexaflexEntrance(selector) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         return anime({
             targets: selector,
-            scale: [1, 1],
             opacity: [1, 1],
             duration: 0
         });
     }
     return anime({
         targets: selector,
-        scale: [0, 1],
         opacity: [0, 1],
-        delay: anime.stagger(100),
-        duration: 800,
-        easing: 'easeOutElastic(1, .6)'
+        delay: anime.stagger(40),
+        duration: 350,
+        easing: 'easeOutQuad'
     });
 }

@@ -51,7 +51,7 @@
 
 ---
 
-## SMART-ACT
+## SMART-ACT (en la app: Paso mínimo)
 - Trigger: metas vagas
 - Uso: concreción guiada
 
@@ -63,17 +63,19 @@
 
 ---
 
-## Matrix Swipe
+## Matrix Swipe (en la app: Matriz ACT)
 - Trigger: decisiones conductuales
 - Uso: discriminación funcional
 
 ---
 
-## DOTS
+## DOTS (en la app: Coste de evitar)
 - Trigger: evitación crónica
 - Uso: desesperanza creativa
 
 ---
+
+> Revisión de congruencia de cada herramienta: `21_revision_congruencia_teorica.md`.
 
 ## Estado del documento
 

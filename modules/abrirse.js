@@ -4,64 +4,40 @@
 
 import { state, saveState } from '../core/state.js';
 import { radioAudio } from '../core/audio.js';
-import { renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, attachEdgeFade, groundingField, showToast } from '../ui/utils.js';
+import {
+    renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs,
+    renderGrounding, attachGrounding, focusInput, prefersReducedMotion, showToast
+} from '../ui/utils.js';
 import { animateDefusion } from '../core/animations.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-export function renderAbrirseModule(container, module, { renderHome }) {
-    let activeToolId = 'visualizador';
-
+export function renderAbrirseModule(container, module, { renderHome, initialTool } = {}) {
     const tools = [
-        { id: 'visualizador', title: 'Visualizador', icon: 'brain' },
-        { id: 'hojas', title: 'Hojas en Agua', icon: 'droplet' },
-        { id: 'radio', title: 'Radio', icon: 'radio' },
-        { id: 'lucha', title: 'Lucha', icon: 'zap' }
+        { id: 'visualizador', title: 'Visualizador', icon: 'brain', process: 'defusion', render: renderVisualizadorPensamientosTool },
+        { id: 'hojas', title: 'Hojas', icon: 'droplet', process: 'defusion', render: renderHojasAguaTool },
+        { id: 'radio', title: 'Radio', icon: 'radio', process: 'defusion', render: renderRadioDoomGloomTool },
+        { id: 'lucha', title: 'Lucha', icon: 'zap', process: 'aceptacion', render: renderInterruptorLuchaTool }
     ];
+
+    let activeToolId = tools.some(t => t.id === initialTool) ? initialTool : 'visualizador';
 
     const render = () => {
         container.innerHTML = `
             <div class="module-view animate-slide-up">
-                ${renderModuleHeader(module)}
-
-                <div class="tool-selector glass-card" style="display: flex; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-md); margin-bottom: 2rem; overflow-x: auto; -webkit-overflow-scrolling: touch;">
-                    ${tools.map(t => `
-                        <button class="btn-tool ${activeToolId === t.id ? 'active' : ''}" data-id="${t.id}" style="display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; font-size: 0.85rem; padding: 0.5rem 1rem; border-radius: var(--radius-sm); white-space: nowrap;">
-                            <i data-lucide="${t.icon}" style="width: 1rem; height: 1rem;"></i>
-                            <span>${t.title.split(' ')[0]}</span>
-                        </button>
-                    `).join('')}
-                </div>
-
+                ${renderModuleHeader(processOf(tools, activeToolId, module))}
+                ${renderToolTabs(tools, activeToolId)}
                 <div id="tool-container"></div>
             </div>
         `;
 
-        attachHeaderEvents(renderHome, saveState);
-        attachEdgeFade(container.querySelector('.tool-selector'));
-
-        // Cleanup audio on exit
-        const cleanup = () => radioAudio.stop();
-        document.getElementById('btn-back')?.addEventListener('click', cleanup);
-        document.getElementById('btn-close-module')?.addEventListener('click', cleanup);
-
-        document.querySelectorAll('.btn-tool').forEach(btn => {
-            btn.addEventListener('click', () => {
-                cleanup();
-                activeToolId = btn.getAttribute('data-id');
-                render();
-            });
+        attachHeaderEvents(renderHome);
+        attachToolTabs(container, (id) => {
+            radioAudio.stop();
+            activeToolId = id;
+            render();
         });
-
-        const toolContainer = document.getElementById('tool-container');
-        if (activeToolId === 'visualizador') {
-            renderVisualizadorPensamientosTool(toolContainer);
-        } else if (activeToolId === 'hojas') {
-            renderHojasAguaTool(toolContainer);
-        } else if (activeToolId === 'radio') {
-            renderRadioDoomGloomTool(toolContainer);
-        } else if (activeToolId === 'lucha') {
-            renderInterruptorLuchaTool(toolContainer);
-        }
+        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
+        if (window.lucide) lucide.createIcons();
     };
 
     render();
@@ -71,503 +47,411 @@ export function renderAbrirseModule(container, module, { renderHome }) {
 // VISUALIZADOR DE PENSAMIENTOS
 // ─────────────────────────────────────────────────────────────────────────────
 
+const THOUGHT_FONTS = [
+    { id: "'Outfit', sans-serif", label: 'Outfit' },
+    { id: "'Nunito', sans-serif", label: 'Nunito' },
+    { id: "'Caveat', cursive", label: 'Caveat' },
+    { id: "'Permanent Marker', cursive", label: 'Marker' },
+    { id: "'Courier New', monospace", label: 'Mono' },
+    { id: "'Poppins', sans-serif", label: 'Poppins' }
+];
+const THOUGHT_COLORS = [
+    { id: '#ffffff', label: 'Blanco' },
+    { id: '#ef4444', label: 'Rojo' },
+    { id: '#3b82f6', label: 'Azul' },
+    { id: '#f59e0b', label: 'Ámbar' },
+    { id: '#10b981', label: 'Verde' }
+];
+const THOUGHT_SIZES = [
+    { id: '0.7rem', label: 'Pequeño', short: 'P' },
+    { id: '0.9rem', label: 'Mediano', short: 'M' },
+    { id: '1.2rem', label: 'Grande', short: 'G' }
+];
+const THOUGHT_MODES = [
+    { id: 'none', label: 'Normal' },
+    { id: 'glitch', label: 'Interferencia' },
+    { id: 'wavy', label: 'Ondulado' },
+    { id: 'mirror', label: 'Espejo' }
+];
+
 function renderVisualizadorPensamientosTool(container) {
     let selectedThoughtIndex = null;
     let selectedColor = '#ffffff';
     let selectedSize = '0.9rem';
-    let selectedFont = "'Outfit', sans-serif";
-    const availableFonts = [
-        { id: "'Outfit', sans-serif", label: 'Outfit' },
-        { id: "'Poppins', sans-serif", label: 'Poppins' },
-        { id: "'Nunito', sans-serif", label: 'Nunito' },
-        { id: "'Fira Sans', sans-serif", label: 'Fira Sans' },
-        { id: "'Caveat', cursive", label: 'Caveat' },
-        { id: "'Permanent Marker', cursive", label: 'Marker' },
-        { id: "'Courier New', monospace", label: 'Mono' }
-    ];
+    let selectedFont = THOUGHT_FONTS[0].id;
+    let styleOpen = false;
+    let justAdded = false;
 
     const guide = renderGuideBadge({
-        trigger: 'Rumiación activa o fusión con una narrativa ("soy un fracaso", "nada mejora"). El paciente habla desde sus pensamientos, no sobre ellos.',
-        intro: 'Vamos a sacar esos pensamientos de tu cabeza y a verlos desde afuera, como objetos. No para eliminarlos, sino para observarlos.',
+        trigger: 'Rumiación activa o fusión con una narrativa («soy un fracaso», «nada mejora»). El paciente habla desde sus pensamientos, no sobre ellos.',
+        intro: 'Vamos a poner esos pensamientos afuera y a verlos como objetos. No para que se vayan, sino para observarlos.',
         questions: [
             '¿Qué notas al verlo escrito ahí afuera?',
-            '¿El pensamiento dice algo sobre ti o simplemente ocurre?',
+            '¿Es algo que eres, o algo que tu mente dice?',
             '¿Puedes observarlo sin que te lleve a hacer algo?'
         ],
-        abort: 'El paciente empieza a usar la herramienta para "sacar" pensamientos o reporta que se siente peor. Detener y hablar directamente.'
+        abort: 'El paciente usa la herramienta para «sacarse» pensamientos, o se fija en si el malestar baja. Detener y hablar directamente.'
     });
 
+    const thoughts = () => state.persistence.thoughts;
+    const tiltOf = (t) => (t.rotateX ? `perspective(500px) rotateX(${t.rotateX}deg) rotateY(${t.rotateY || 0}deg)` : 'none');
+
+    // Style controls edit the selected thought; with none selected they set
+    // the look of the next one.
+    const styleControls = (color, size, font) => `
+        <div class="style-row">
+            <div class="color-picker" role="group" aria-label="Color">
+                ${THOUGHT_COLORS.map(c => `
+                    <button type="button" class="color-swatch" data-color="${c.id}" aria-label="${c.label}" aria-pressed="${color === c.id}" style="--swatch: ${c.id};"></button>
+                `).join('')}
+            </div>
+            <div class="size-picker" role="group" aria-label="Tamaño">
+                ${THOUGHT_SIZES.map(s => `
+                    <button type="button" class="btn-toggle ${size === s.id ? 'active' : ''}" data-size="${s.id}" aria-label="${s.label}" aria-pressed="${size === s.id}">${s.short}</button>
+                `).join('')}
+            </div>
+        </div>
+        <div class="font-picker" role="group" aria-label="Letra">
+            ${THOUGHT_FONTS.map(f => `
+                <button type="button" class="btn-toggle ${font === f.id ? 'active' : ''}" data-font="${f.id}" aria-pressed="${font === f.id}" style="font-family: ${f.id};">${f.label}</button>
+            `).join('')}
+        </div>
+    `;
+
+    const slider = (id, label, min, max, step, value) => `
+        <div class="property-group">
+            <label for="${id}">${label}</label>
+            <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" class="slider-act">
+        </div>
+    `;
+
     const internalRender = () => {
-        // While a thought is selected, the style controls edit IT — otherwise
-        // they just set the defaults for the next new thought. This is the
-        // single biggest source of "no control": before, picking a color
-        // after a thought already existed on the board did nothing to it.
-        const selectedThought = selectedThoughtIndex !== null ? state.persistence.thoughts[selectedThoughtIndex] : null;
-        const activeColor = selectedThought?.color || selectedColor;
-        const activeSize = selectedThought?.size || selectedSize;
-        const activeFont = selectedThought?.fontFamily || selectedFont;
+        window.anime?.remove?.(container.querySelectorAll('.thought-item'));
+        const list = thoughts();
+        const sel = selectedThoughtIndex !== null ? list[selectedThoughtIndex] : null;
 
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
+                <p class="tool-intro">Pon el pensamiento afuera para verlo. No es para que se vaya.</p>
 
-                <div class="intro" style="margin-bottom: 1.5rem; text-align: center;">
-                    <h3 style="font-size: 1rem; color: var(--color-primary); margin-bottom: 0.5rem;">Visualizador de Pensamientos</h3>
-                    <p style="font-size: 0.8rem; color: var(--color-text-secondary);">Externaliza el pensamiento. No es para eliminarlo: es para verlo desde afuera.</p>
+                <div class="input-row">
+                    <label for="thought-input" class="sr-only">Pensamiento</label>
+                    <input type="text" id="thought-input" class="input-field" placeholder="Escribe un pensamiento" autocomplete="off">
+                    <button type="button" id="btn-add-thought" class="btn-primary">Poner</button>
                 </div>
 
-                <div class="style-config glass" style="padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
-                    ${selectedThought
-                ? `<p style="font-size: 0.68rem; color: var(--color-primary); margin: 0;">Editando el pensamiento seleccionado — toca el tablero vacío para soltarlo.</p>`
-                : `<p style="font-size: 0.68rem; color: var(--color-text-secondary); margin: 0;">Estos van a ser el color/tamaño/letra del próximo pensamiento. Toca uno ya colocado para editarlo en vez de crear otro.</p>`
-            }
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div class="color-picker" style="display: flex; gap: 0.5rem;">
-                            ${['#ffffff', '#ef4444', '#3b82f6', '#f59e0b', '#10b981'].map(c => `
-                                <div class="color-swatch ${activeColor === c ? 'active' : ''}" data-color="${c}" style="width: 32px; height: 32px; border-radius: 50%; background: ${c}; cursor: pointer; border: 2px solid ${activeColor === c ? 'white' : 'transparent'};"></div>
-                            `).join('')}
+                <div id="thoughts-list" class="scene thought-board" role="group" aria-label="Tablero de pensamientos">
+                    ${list.length === 0 ? '<p class="scene-empty">Los pensamientos que escribas aparecen aquí.</p>' : ''}
+                    ${list.map((t, i) => `
+                        <div class="thought-item ${justAdded && i === list.length - 1 ? 'animate-scale-in' : ''}" data-index="${i}"
+                             role="button" tabindex="0" aria-pressed="${selectedThoughtIndex === i}"
+                             style="left: ${t.x ?? (8 + (i % 3) * 28)}%; top: ${t.y ?? (8 + (Math.floor(i / 3) % 4) * 20)}%; z-index: ${selectedThoughtIndex === i ? 100 : 10};">
+                            <div class="thought-body ${selectedThoughtIndex === i ? 'selected' : ''}"
+                                 style="font-size: ${esc(t.size || '0.9rem')}; color: ${esc(t.color || '#ffffff')}; opacity: ${t.opacity ?? 1}; filter: blur(${t.blur ?? 0}px);
+                                        letter-spacing: ${t.spacing || 0}px; font-family: ${esc(t.fontFamily || selectedFont)}; transform: ${tiltOf(t)};">
+                                <span class="thought-text ${t.mode ? `distort-${t.mode}` : ''}">${esc(t.text)}</span>
+                            </div>
                         </div>
-                        <div class="size-picker" style="display: flex; gap: 0.25rem;">
-                            ${['0.7rem', '0.9rem', '1.2rem'].map(s => `
-                                <button class="btn-toggle ${activeSize === s ? 'active' : ''}" data-size="${s}" style="font-size: 0.7rem; padding: 0.3rem 0.6rem; min-height: auto;">
-                                    ${s === '0.7rem' ? 'P' : s === '0.9rem' ? 'M' : 'G'}
-                                </button>
-                            `).join('')}
-                        </div>
-                    </div>
+                    `).join('')}
+                </div>
+                ${list.length ? '<p class="hint hint--center">Toca un pensamiento para cambiar cómo se ve. Arrástralo, o usa las flechas, para moverlo.</p>' : ''}
 
-                    <div id="thought-input-container" style="display: flex; gap: 0.5rem;">
-                        <input type="text" id="thought-input" class="input-field" placeholder="Tengo el pensamiento de que..." style="flex: 1; font-size: 0.9rem; border-color: ${selectedColor}44;">
-                        <button id="btn-add-thought" class="btn-primary" style="background: ${selectedColor};">+</button>
+                ${sel ? `
+                <section id="property-panel" class="panel" aria-label="Pensamiento seleccionado">
+                    <div class="panel-head">
+                        <h4 class="panel-title">Este pensamiento</h4>
+                        <button type="button" class="btn-ghost btn-small" id="btn-deselect">Listo</button>
                     </div>
-
-                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem;">
-                        ${availableFonts.map(font => `
-                            <button class="btn-toggle ${activeFont === font.id ? 'active' : ''}" data-font="${font.id.replace(/"/g, '&quot;')}" style="font-size: 0.72rem; min-height: auto; padding: 0.35rem 0.5rem; font-family: ${font.id};">
-                                ${font.label}
-                            </button>
+                    <div class="property-group">
+                        <label for="prop-text">Texto</label>
+                        <input type="text" id="prop-text" class="input-field" value="${esc(sel.text)}" autocomplete="off">
+                    </div>
+                    ${styleControls(sel.color || selectedColor, sel.size || selectedSize, sel.fontFamily || selectedFont)}
+                    <div class="property-grid">
+                        ${slider('prop-blur', 'Nitidez → lejanía', 0, 3, 0.5, sel.blur || 0)}
+                        ${slider('prop-opacity', 'Tenue → intenso', 0.45, 1, 0.05, sel.opacity ?? 1)}
+                        ${slider('prop-spacing', 'Espacio entre letras', 0, 20, 1, sel.spacing || 0)}
+                        ${slider('prop-rotateX', 'Ángulo desde el que lo ves', -60, 60, 1, sel.rotateX || 0)}
+                    </div>
+                    <div class="font-picker" role="group" aria-label="Efecto">
+                        ${THOUGHT_MODES.map(m => `
+                            <button type="button" class="btn-toggle ${(sel.mode || 'none') === m.id ? 'active' : ''}" data-mode="${m.id}" aria-pressed="${(sel.mode || 'none') === m.id}">${m.label}</button>
                         `).join('')}
                     </div>
-                </div>
+                    <p class="hint">Cambia la forma, no el mensaje: sigue diciendo lo mismo. ¿Qué notas?</p>
+                    <button type="button" class="btn-ghost btn-small" id="btn-delete-thought">Quitar del tablero</button>
+                </section>
+                ` : `
+                <details class="panel" id="style-details" ${styleOpen ? 'open' : ''}>
+                    <summary>Apariencia del próximo pensamiento</summary>
+                    ${styleControls(selectedColor, selectedSize, selectedFont)}
+                </details>
+                `}
 
-                <p style="font-size: 0.7rem; color: var(--color-text-secondary); text-align: center; margin: -1rem 0 0.75rem;">Tocá un pensamiento para editarlo. Arrastralo para moverlo por el tablero.</p>
-
-                <div id="thoughts-list" style="height: 400px; padding: 1.5rem; border: 2px dashed var(--glass-border); border-radius: var(--radius-lg); position: relative; background: rgba(0,0,0,0.1); overflow: hidden; perspective: 1000px;">
-                    ${state.persistence.thoughts.length === 0 ? '<p style="color: var(--color-text-secondary); font-size: 0.8rem; text-align: center; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">Externaliza tus pensamientos aquí.</p>' : ''}
-                    ${state.persistence.thoughts.map((t, i) => {
-            const distortClass = t.mode ? `distort-${t.mode}` : '';
-            const rotationStyle = t.rotateX ? `perspective(500px) rotateX(${t.rotateX}deg) rotateY(${t.rotateY || 0}deg)` : '';
-            const spacingStyle = t.spacing ? `letter-spacing: ${t.spacing}px;` : '';
-            const fontStyle = t.fontFamily ? `font-family: ${t.fontFamily};` : '';
-            return `
-                        <div class="thought-item glass animate-scale-in ${selectedThoughtIndex === i ? 'selected' : ''} ${distortClass}"
-                             data-index="${i}"
-                             style="position: absolute; left: ${t.x ?? (20 + (i % 3) * 30)}%; top: ${t.y ?? (20 + Math.floor(i / 3) * 20)}%;
-                                    padding: 0.75rem 1.25rem; border-radius: 20px; font-size: ${t.size || '0.9rem'}; color: ${t.color || 'white'};
-                                    border: 2px solid ${selectedThoughtIndex === i ? 'var(--color-primary)' : (t.color || 'var(--glass-border)') + '22'};
-                                    opacity: ${t.opacity ?? 1}; filter: blur(${t.blur ?? 0}px); cursor: grab; user-select: none; touch-action: none;
-                                    z-index: ${selectedThoughtIndex === i ? 100 : 10}; transition: border 0.3s, box-shadow 0.3s;
-                                    transform: ${rotationStyle}; ${spacingStyle} ${fontStyle}">
-                            ${esc(t.text || t)}
-                        </div>
-                    `;
-        }).join('')}
-                </div>
-
-                <div class="glass" style="margin-top: 1rem; padding: 1rem; border-radius: var(--radius-md);">
-                    <h4 style="margin-bottom: 0.25rem; font-size: 0.85rem;">Aterrizaje clínico</h4>
-                    <p style="font-size: 0.7rem; color: var(--color-text-secondary); margin-bottom: 0.75rem;">Tres pasos para cerrar el ejercicio: dónde apareció, qué cambió, qué acción sigue.</p>
-                    <div class="grounding-fields" style="display: grid; gap: 0.5rem;">
-                        ${groundingField('visualizador-contexto', '¿Dónde te enganchaste con este pensamiento hoy?', esc(state.persistence.grounding?.visualizador?.contexto || ''))}
-                        ${groundingField('visualizador-aprendizaje', '¿Qué cambió al verlo como pensamiento y no como hecho?', esc(state.persistence.grounding?.visualizador?.aprendizaje || ''))}
-                        ${groundingField('visualizador-accion', 'Con este pensamiento presente, ¿qué acción útil puedes hacer?', esc(state.persistence.grounding?.visualizador?.accion || ''))}
-                    </div>
-                </div>
-
-                <div id="property-panel" class="glass" style="margin-top: 1rem; padding: 1.25rem; border-radius: var(--radius-md); display: ${selectedThoughtIndex !== null ? 'grid' : 'none'}; grid-template-columns: 1fr 1fr; gap: 1rem; animation: slideUp 0.3s ease;">
-                    <div style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
-                        <h4 style="font-size: 0.85rem; font-weight: bold; color: var(--color-primary);">Propiedades del Pensamiento</h4>
-                        <button class="btn-ghost" id="btn-delete-thought" style="color: #ef4444; font-size: 0.75rem;">Eliminar ×</button>
-                    </div>
-
-                    <div class="property-group" style="grid-column: 1 / -1;">
-                        <label>Texto del pensamiento</label>
-                        <input type="text" id="prop-text" class="input-field" value="${esc((typeof selectedThought === 'string' ? selectedThought : selectedThought?.text) || '')}">
-                    </div>
-
-                    <div class="property-group">
-                        <label>Distancia del pensamiento</label>
-                        <input type="range" id="prop-blur" min="0" max="3" step="0.5" value="${state.persistence.thoughts[selectedThoughtIndex]?.blur || 0}" class="slider-act">
-                    </div>
-                    <div class="property-group">
-                        <label>Peso percibido</label>
-                        <input type="range" id="prop-opacity" min="0.45" max="1" step="0.05" value="${state.persistence.thoughts[selectedThoughtIndex]?.opacity || 1}" class="slider-act">
-                    </div>
-                    <div class="property-group">
-                        <label>Espaciado (Stretching)</label>
-                        <input type="range" id="prop-spacing" min="0" max="20" step="1" value="${state.persistence.thoughts[selectedThoughtIndex]?.spacing || 0}" class="slider-act">
-                    </div>
-                    <div class="property-group">
-                        <label>Ángulo de observación</label>
-                        <input type="range" id="prop-rotateX" min="-60" max="60" step="1" value="${state.persistence.thoughts[selectedThoughtIndex]?.rotateX || 0}" class="slider-act">
-                    </div>
-                    
-                    <div style="grid-column: 1 / -1; display: flex; gap: 0.5rem; margin-top: 0.5rem;">
-                        ${['none', 'glitch', 'wavy', 'mirror'].map(m => `
-                            <button class="btn-toggle flex-1 ${state.persistence.thoughts[selectedThoughtIndex]?.mode === m ? 'active' : ''}" data-mode="${m}" style="text-transform: capitalize; font-size: 0.7rem;">
-                                ${m === 'none' ? 'Normal' : m}
-                            </button>
-                        `).join('')}
-                    </div>
-
-                    <div style="grid-column: 1 / -1; margin-top: 0.5rem; padding: 0.75rem; background: rgba(var(--color-primary-rgb, 99,102,241),0.08); border-radius: var(--radius-sm);">
-                        <p style="font-size: 0.75rem; color: var(--color-text-secondary); font-style: italic;">
-                            ¿Notas que el pensamiento dice algo sobre ti, o simplemente ocurre?
-                        </p>
-                    </div>
-                </div>
+                ${renderGrounding('visualizador', [
+                    '¿Dónde te enganchaste con este pensamiento?',
+                    '¿Qué notaste al verlo como pensamiento?',
+                    'Con este pensamiento presente, ¿qué eliges hacer?'
+                ])}
             </div>
         `;
+        justAdded = false;
 
-        attachGuideBadgeEvents();
-        document.getElementById('thought-input')?.focus();
-
-        ['contexto', 'aprendizaje', 'accion'].forEach((key) => {
-            const el = document.getElementById(`visualizador-${key}`);
-            el?.addEventListener('input', (e) => {
-                state.persistence.grounding ??= {
-                    hojas: { contexto: '', aprendizaje: '', accion: '' },
-                    cielo: { contexto: '', aprendizaje: '', accion: '' },
-                    visualizador: { contexto: '', aprendizaje: '', accion: '' },
-                    radio: { contexto: '', aprendizaje: '', accion: '' },
-                    lucha: { contexto: '', aprendizaje: '', accion: '' }
-                };
-                state.persistence.grounding.visualizador ??= { contexto: '', aprendizaje: '', accion: '' };
-                state.persistence.grounding.visualizador[key] = e.target.value;
-                saveState();
-            });
-        });
+        attachGuideBadgeEvents(container);
+        attachGrounding('visualizador');
 
         const board = document.getElementById('thoughts-list');
-        board.addEventListener('click', (e) => {
-            if (e.target === board) {
-                selectedThoughtIndex = null;
-                internalRender();
-            }
-        });
+        const input = document.getElementById('thought-input');
+        const select = (idx) => { selectedThoughtIndex = idx; internalRender(); };
+        const bodyOf = () => board.querySelector(`.thought-item[data-index="${selectedThoughtIndex}"] .thought-body`);
 
-        document.querySelectorAll('.thought-item').forEach(el => {
-            // A tap selects it (full re-render, property panel opens). A drag
-            // moves it instead — re-rendering mid-drag would yank the element
-            // out from under the pointer, so a move only touches el.style and
-            // persists once released; no re-render needed since the DOM
-            // already reflects the final position.
-            let dragging = false;
-            let moved = false;
-            let startX = 0, startY = 0, originLeftPct = 0, originTopPct = 0;
+        document.getElementById('style-details')?.addEventListener('toggle', (e) => { styleOpen = e.target.open; });
+        board.addEventListener('click', (e) => { if (e.target === board && selectedThoughtIndex !== null) select(null); });
+        document.getElementById('btn-deselect')?.addEventListener('click', () => select(null));
 
-            const onPointerMove = (e) => {
-                if (!dragging) return;
-                const dx = e.clientX - startX;
-                const dy = e.clientY - startY;
-                if (!moved && Math.hypot(dx, dy) < 4) return;
-                moved = true;
-                el.style.cursor = 'grabbing';
-                const boardRect = board.getBoundingClientRect();
-                const newLeft = Math.min(92, Math.max(0, originLeftPct + (dx / boardRect.width) * 100));
-                const newTop = Math.min(88, Math.max(0, originTopPct + (dy / boardRect.height) * 100));
-                el.style.left = `${newLeft}%`;
-                el.style.top = `${newTop}%`;
-                el.dataset.pendingX = newLeft;
-                el.dataset.pendingY = newTop;
-            };
-
-            const onPointerUp = () => {
-                dragging = false;
-                el.style.cursor = 'grab';
-                document.removeEventListener('pointermove', onPointerMove);
-                document.removeEventListener('pointerup', onPointerUp);
-                const idx = parseInt(el.dataset.index);
-                if (moved) {
-                    state.persistence.thoughts[idx].x = parseFloat(el.dataset.pendingX);
-                    state.persistence.thoughts[idx].y = parseFloat(el.dataset.pendingY);
-                    saveState();
-                } else {
-                    selectedThoughtIndex = idx;
-                    internalRender();
-                }
+        board.querySelectorAll('.thought-item').forEach(el => {
+            // A tap selects (full re-render). A drag only touches el.style and
+            // persists on release, so the element never jumps from under the finger.
+            const idx = parseInt(el.dataset.index);
+            const place = (x, y) => {
+                const t = thoughts()[idx];
+                t.x = Math.min(92, Math.max(0, x));
+                t.y = Math.min(88, Math.max(0, y));
+                el.style.left = `${t.x}%`;
+                el.style.top = `${t.y}%`;
             };
 
             el.addEventListener('pointerdown', (e) => {
-                dragging = true;
-                moved = false;
-                startX = e.clientX;
-                startY = e.clientY;
-                const idx = parseInt(el.dataset.index);
-                const t = state.persistence.thoughts[idx];
-                originLeftPct = t.x ?? parseFloat(el.style.left) ?? 0;
-                originTopPct = t.y ?? parseFloat(el.style.top) ?? 0;
-                document.addEventListener('pointermove', onPointerMove);
-                document.addEventListener('pointerup', onPointerUp);
+                const startX = e.clientX, startY = e.clientY;
+                const originX = parseFloat(el.style.left) || 0;
+                const originY = parseFloat(el.style.top) || 0;
+                let moved = false;
+
+                const onMove = (ev) => {
+                    const dx = ev.clientX - startX, dy = ev.clientY - startY;
+                    if (!moved && Math.hypot(dx, dy) < 4) return;
+                    moved = true;
+                    const rect = board.getBoundingClientRect();
+                    place(originX + (dx / rect.width) * 100, originY + (dy / rect.height) * 100);
+                };
+                const finish = (ev) => {
+                    document.removeEventListener('pointermove', onMove);
+                    document.removeEventListener('pointerup', finish);
+                    document.removeEventListener('pointercancel', finish);
+                    if (moved) saveState();
+                    else if (ev.type === 'pointerup') select(idx);
+                };
+                document.addEventListener('pointermove', onMove);
+                document.addEventListener('pointerup', finish);
+                document.addEventListener('pointercancel', finish);
+            });
+
+            el.addEventListener('keydown', (e) => {
+                const step = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] }[e.key];
+                if (step) {
+                    e.preventDefault();
+                    place((parseFloat(el.style.left) || 0) + step[0], (parseFloat(el.style.top) || 0) + step[1]);
+                    saveState();
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    select(idx);
+                    document.getElementById('prop-text')?.focus();
+                }
             });
         });
-
-        const input = document.getElementById('thought-input');
-        const btnAdd = document.getElementById('btn-add-thought');
 
         const addThought = () => {
             const val = input.value.trim();
-            if (val) {
-                state.persistence.thoughts.push({
-                    text: val,
-                    color: selectedColor,
-                    size: selectedSize,
-                    fontFamily: selectedFont,
-                    blur: 0,
-                    opacity: 1,
-                    x: 10 + Math.random() * 60,
-                    y: 10 + Math.random() * 60
-                });
-                saveState();
-                internalRender();
-            }
+            if (!val) { input.focus(); return; }
+            thoughts().push({
+                text: val,
+                color: selectedColor,
+                size: selectedSize,
+                fontFamily: selectedFont,
+                blur: 0,
+                opacity: 1,
+                x: 4 + Math.random() * 45,
+                y: 6 + Math.random() * 66
+            });
+            saveState();
+            selectedThoughtIndex = null;
+            justAdded = true;
+            internalRender();
+            focusInput(document.getElementById('thought-input'));
         };
-
-        btnAdd?.addEventListener('click', addThought);
-        input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') addThought(); });
+        document.getElementById('btn-add-thought').addEventListener('click', addThought);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addThought(); });
 
         document.getElementById('btn-delete-thought')?.addEventListener('click', () => {
             const idx = selectedThoughtIndex;
-            const [removed] = state.persistence.thoughts.splice(idx, 1);
+            const [removed] = thoughts().splice(idx, 1);
             selectedThoughtIndex = null;
             saveState();
             internalRender();
-            showToast('Pensamiento eliminado', {
+            showToast('Quitado del tablero', {
                 actionLabel: 'Deshacer',
                 onAction: () => {
-                    state.persistence.thoughts.splice(idx, 0, removed);
+                    thoughts().splice(idx, 0, removed);
                     saveState();
-                    internalRender();
+                    if (container.isConnected) internalRender();
                 }
             });
         });
 
-        document.getElementById('prop-text')?.addEventListener('input', (e) => {
-            state.persistence.thoughts[selectedThoughtIndex].text = e.target.value;
-            saveState();
-            const el = document.querySelector(`.thought-item[data-index="${selectedThoughtIndex}"]`);
-            if (el) el.textContent = e.target.value;
+        const bindProp = (id, apply) => {
+            document.getElementById(id)?.addEventListener('input', (e) => {
+                apply(thoughts()[selectedThoughtIndex], e.target.value, bodyOf());
+                saveState();
+            });
+        };
+        bindProp('prop-text', (t, v, el) => { t.text = v; el.querySelector('.thought-text').textContent = v; });
+        bindProp('prop-blur', (t, v, el) => { t.blur = parseFloat(v); el.style.filter = `blur(${t.blur}px)`; });
+        bindProp('prop-opacity', (t, v, el) => { t.opacity = parseFloat(v); el.style.opacity = t.opacity; });
+        bindProp('prop-spacing', (t, v, el) => { t.spacing = parseFloat(v); el.style.letterSpacing = `${t.spacing}px`; });
+        bindProp('prop-rotateX', (t, v, el) => {
+            t.rotateX = parseFloat(v);
+            t.rotateY = t.rotateX / 2;
+            el.style.transform = tiltOf(t);
         });
 
-        document.getElementById('prop-blur')?.addEventListener('input', (e) => {
-            const blur = parseFloat(e.target.value);
-            state.persistence.thoughts[selectedThoughtIndex].blur = blur;
-            saveState();
-            const el = document.querySelector(`.thought-item[data-index="${selectedThoughtIndex}"]`);
-            if (el) el.style.filter = `blur(${blur}px)`;
-        });
-        document.getElementById('prop-opacity')?.addEventListener('input', (e) => {
-            const opacity = parseFloat(e.target.value);
-            state.persistence.thoughts[selectedThoughtIndex].opacity = opacity;
-            saveState();
-            const el = document.querySelector(`.thought-item[data-index="${selectedThoughtIndex}"]`);
-            if (el) el.style.opacity = opacity;
-        });
-        document.getElementById('prop-spacing')?.addEventListener('input', (e) => {
-            const spacing = parseFloat(e.target.value);
-            state.persistence.thoughts[selectedThoughtIndex].spacing = spacing;
-            saveState();
-            const el = document.querySelector(`.thought-item[data-index="${selectedThoughtIndex}"]`);
-            if (el) el.style.letterSpacing = `${spacing}px`;
-        });
-        document.getElementById('prop-rotateX')?.addEventListener('input', (e) => {
-            const rx = parseFloat(e.target.value);
-            const ry = rx / 2;
-            state.persistence.thoughts[selectedThoughtIndex].rotateX = rx;
-            state.persistence.thoughts[selectedThoughtIndex].rotateY = ry;
-            saveState();
-            const el = document.querySelector(`.thought-item[data-index="${selectedThoughtIndex}"]`);
-            if (el) el.style.transform = `perspective(500px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-        });
-        document.querySelectorAll('[data-mode]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.persistence.thoughts[selectedThoughtIndex].mode = btn.dataset.mode === 'none' ? null : btn.dataset.mode;
-                saveState();
-                internalRender();
+        const bindStyle = (selector, attr, apply) => {
+            container.querySelectorAll(selector).forEach(btn => {
+                btn.addEventListener('click', () => {
+                    apply(btn.dataset[attr], selectedThoughtIndex !== null ? thoughts()[selectedThoughtIndex] : null);
+                    saveState();
+                    const value = btn.dataset[attr];
+                    internalRender();
+                    [...container.querySelectorAll(selector)].find(b => b.dataset[attr] === value)?.focus({ preventScroll: true });
+                });
             });
-        });
+        };
+        bindStyle('[data-color]', 'color', (v, t) => { if (t) t.color = v; else selectedColor = v; });
+        bindStyle('[data-size]', 'size', (v, t) => { if (t) t.size = v; else selectedSize = v; });
+        bindStyle('[data-font]', 'font', (v, t) => { if (t) t.fontFamily = v; else selectedFont = v; });
+        bindStyle('[data-mode]', 'mode', (v, t) => { if (t) t.mode = v === 'none' ? null : v; });
 
         animateDefusion('.thought-item');
-
-        document.querySelectorAll('.color-swatch').forEach(sw => {
-            sw.addEventListener('click', () => {
-                selectedColor = sw.dataset.color;
-                if (selectedThoughtIndex !== null) {
-                    state.persistence.thoughts[selectedThoughtIndex].color = selectedColor;
-                    saveState();
-                }
-                internalRender();
-            });
-        });
-        document.querySelectorAll('.size-picker .btn-toggle').forEach(btn => {
-            btn.addEventListener('click', () => {
-                selectedSize = btn.dataset.size;
-                if (selectedThoughtIndex !== null) {
-                    state.persistence.thoughts[selectedThoughtIndex].size = selectedSize;
-                    saveState();
-                }
-                internalRender();
-            });
-        });
-        document.querySelectorAll('[data-font]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                selectedFont = btn.dataset.font;
-                if (selectedThoughtIndex !== null) {
-                    state.persistence.thoughts[selectedThoughtIndex].fontFamily = selectedFont;
-                    saveState();
-                }
-                internalRender();
-            });
-        });
     };
 
     internalRender();
+    focusInput(document.getElementById('thought-input'));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HOJAS EN AGUA
+// HOJAS EN EL ARROYO
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Each leaf gets its own emoji/color, crossing speed, bob rhythm and starting
-// tilt — a stream where every leaf moved identically read as mechanical
-// instead of like water. Two independent anime() calls per leaf (one for the
-// horizontal drift, one for vertical bob + rotation) let each rhythm run on
-// its own timer without the leaves ever falling into visible sync.
-const LEAF_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align: -2px; margin-right: 5px;"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
-const LEAF_VARIANTS = [
-    { color: '#10b981' },
-    { color: '#f59e0b' },
-    { color: '#38bdf8' },
-    { color: '#34d399' }
-];
+// Each leaf crosses at its own speed and comes back upstream: thoughts return,
+// what changes is how they are looked at. The crossing runs on the leaf and the
+// bobbing on an inner element. With both on one element, anime.js rewrote the
+// whole transform twice per frame and the leaf never left the bank.
+const LEAF_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
+const LEAF_COLORS = ['#6ee7b7', '#fcd34d', '#a5e3ff', '#d9f99d'];
 const MAX_LEAVES_ON_SCREEN = 12; // caps DOM growth over a long session
 
 function renderHojasAguaTool(container) {
     const guide = renderGuideBadge({
-        trigger: 'El paciente se queda atrapado en un pensamiento repetitivo o discute con él. Útil cuando hay fusión activa y el paciente "cree" el pensamiento.',
-        intro: 'Imagina que estás sentado junto a un arroyo. Cada vez que aparezca un pensamiento, lo ponemos en una hoja y lo dejamos flotar. No para que desaparezca, sino para verlo pasar.',
+        trigger: 'El paciente se queda atrapado en un pensamiento repetitivo o discute con él. Útil cuando hay fusión activa y el paciente «cree» el pensamiento.',
+        intro: 'Imagina que estás sentado junto a un arroyo. Cada pensamiento que aparezca lo pones en una hoja y lo ves pasar. No para que se vaya: algunas hojas vuelven.',
         questions: [
-            '¿Qué notas al dejar que el pensamiento pase en lugar de agarrarlo?',
-            '¿El pensamiento desapareció o simplemente siguió de largo?',
-            '¿Qué pasó cuando intentaste empujarlo o retenerlo?'
+            '¿Qué notas al ver pasar el pensamiento en lugar de agarrarlo?',
+            '¿Volvió la hoja? ¿Qué hiciste cuando volvió?',
+            '¿Quién está sentado en la orilla mirando las hojas?'
         ],
-        abort: 'El paciente empieza a agregar pensamientos repetidamente buscando que "desaparezcan". Señal de control encubierto: pausar y explorar verbalmente.'
+        abort: 'El paciente agrega pensamientos esperando que desaparezcan. Es control encubierto: pausar y explorarlo hablando.'
     });
 
-    const internalRender = () => {
-        container.innerHTML = `
-            <div class="tool-content">
-                ${guide}
+    container.innerHTML = `
+        <div class="tool-content">
+            ${guide}
+            <p class="tool-intro">Pon un pensamiento en una hoja y míralo pasar.</p>
 
-                <div class="stream-canvas glass" style="height: 300px; border-radius: var(--radius-lg); position: relative; overflow: hidden; background: linear-gradient(to right, #0ea5e955, #38bdf855); border: 2px solid #38bdf844;">
-                    <div id="stream-flow" style="position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent, transparent 40px, rgba(255,255,255,0.05) 40px, rgba(255,255,255,0.05) 80px); animation: moveStream 20s linear infinite;"></div>
-                    <div id="leaves-container"></div>
-                    <div style="position: absolute; bottom: 0.75rem; left: 0; right: 0; text-align: center;">
-                        <p style="font-size: 0.7rem; color: rgba(255,255,255,0.5);">Los pensamientos pasan. Tú sigues aquí.</p>
-                    </div>
-                </div>
-
-                <div style="margin-top: 1.25rem;">
-                    <input type="text" id="leaf-input" class="input-field" placeholder="¿Qué pensamiento pones en la hoja? (Enter para lanzar)">
-                </div>
-
-                <div class="glass" style="margin-top: 1rem; padding: 1rem; border-radius: var(--radius-md);">
-                    <h4 style="margin-bottom: 0.25rem; font-size: 0.85rem;">Aterrizaje clínico</h4>
-                    <p style="font-size: 0.7rem; color: var(--color-text-secondary); margin-bottom: 0.75rem;">Tres pasos para cerrar el ejercicio: dónde apareció, qué cambió, qué acción sigue.</p>
-                    <div class="grounding-fields" style="display: grid; gap: 0.5rem;">
-                        ${groundingField('hojas-contexto', '¿En qué situación apareció este pensamiento?', esc(state.persistence.grounding?.hojas?.contexto || ''))}
-                        ${groundingField('hojas-aprendizaje', '¿Qué notaste al observarlo en lugar de discutir con él?', esc(state.persistence.grounding?.hojas?.aprendizaje || ''))}
-                        ${groundingField('hojas-accion', 'Aunque ese pensamiento esté ahí, ¿qué puedes hacer?', esc(state.persistence.grounding?.hojas?.accion || ''))}
-                    </div>
-                </div>
+            <div class="input-row">
+                <label for="leaf-input" class="sr-only">Pensamiento para la hoja</label>
+                <input type="text" id="leaf-input" class="input-field" placeholder="Escribe un pensamiento" autocomplete="off">
+                <button type="button" id="btn-launch-leaf" class="btn-primary">A la hoja</button>
             </div>
-            <style>
-                @keyframes moveStream {
-                    from { background-position: 0 0; }
-                    to { background-position: 113px 0; }
-                }
-            </style>
-        `;
 
-        attachGuideBadgeEvents();
+            <div class="scene stream-scene">
+                <div class="stream-flow"></div>
+                <div id="leaves-container"></div>
+                <p class="scene-caption">Los pensamientos pasan, y a veces vuelven. Tú sigues en la orilla.</p>
+            </div>
 
-        const input = document.getElementById('leaf-input');
-        input.focus();
+            ${renderGrounding('hojas', [
+                '¿En qué situación apareció este pensamiento?',
+                '¿Qué notaste al observarlo en lugar de discutir con él?',
+                'Aunque ese pensamiento esté ahí, ¿qué eliges hacer?'
+            ])}
+        </div>
+    `;
 
-        ['contexto', 'aprendizaje', 'accion'].forEach((key) => {
-            const el = document.getElementById(`hojas-${key}`);
-            el?.addEventListener('input', (e) => {
-                state.persistence.grounding ??= { hojas: { contexto: '', aprendizaje: '', accion: '' }, cielo: { contexto: '', aprendizaje: '', accion: '' } };
-                state.persistence.grounding.hojas[key] = e.target.value;
-                saveState();
-            });
-        });
+    attachGuideBadgeEvents(container);
+    attachGrounding('hojas');
 
-        const leavesContainer = document.getElementById('leaves-container');
-        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const input = document.getElementById('leaf-input');
+    const leaves = document.getElementById('leaves-container');
 
-        function launchLeaf(text) {
-            while (leavesContainer.children.length >= MAX_LEAVES_ON_SCREEN) {
-                leavesContainer.firstElementChild?.remove();
-            }
-
-            const variant = LEAF_VARIANTS[Math.floor(Math.random() * LEAF_VARIANTS.length)];
-            const y = 12 + Math.random() * 72;
-            const scale = 0.85 + Math.random() * 0.3;
-            const startRotate = Math.random() * 360;
-
-            const leafEl = document.createElement('div');
-            leafEl.className = 'leaf-item';
-            leafEl.style.cssText = `position: absolute; left: -150px; top: ${y}%; padding: 0.5rem 1rem; background: ${variant.color}22; border: 1px solid ${variant.color}55; border-radius: 12px; color: ${variant.color}; font-weight: bold; backdrop-filter: blur(4px); white-space: nowrap; transform: scale(${scale});`;
-            leafEl.innerHTML = `${LEAF_SVG}<span>${esc(text)}</span>`;
-            leavesContainer.appendChild(leafEl);
-
-            if (reducedMotion) return; // leaf stays put, out of respect for the user's motion setting
-
-            // Crossing speed varies leaf to leaf so they never travel in a pack.
-            const crossDuration = 11000 + Math.random() * 9000;
-            anime({
-                targets: leafEl,
-                translateX: ['0vw', '120vw'],
-                duration: crossDuration,
-                easing: 'linear',
-                loop: true
-            });
-
-            // Independent bob + gentle twist, its own rhythm layered on top of
-            // the crossing above — this is what makes the water read as water.
-            const bobAmplitude = 6 + Math.random() * 14;
-            const bobDuration = 1400 + Math.random() * 1600;
-            anime({
-                targets: leafEl,
-                translateY: [`-${bobAmplitude}px`, `${bobAmplitude}px`],
-                rotate: [`${startRotate - 12}deg`, `${startRotate + 12}deg`],
-                duration: bobDuration,
-                easing: 'easeInOutSine',
-                direction: 'alternate',
-                loop: true
-            });
+    function launchLeaf(text) {
+        while (leaves.children.length >= MAX_LEAVES_ON_SCREEN) {
+            window.anime?.remove?.(leaves.firstElementChild);
+            leaves.firstElementChild.remove();
         }
 
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && input.value.trim()) {
-                launchLeaf(input.value.trim());
-                input.value = '';
-            }
-        });
-    };
+        const leaf = document.createElement('div');
+        leaf.className = 'leaf-item';
+        leaf.style.top = `${8 + Math.random() * 64}%`;
+        leaf.style.color = LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)];
+        leaf.innerHTML = `<div class="leaf-body">${LEAF_SVG}<span>${esc(text)}</span></div>`;
+        leaves.appendChild(leaf);
 
-    internalRender();
+        if (prefersReducedMotion()) {
+            // No crossing, but the thought must still be in view.
+            leaf.style.left = `${4 + Math.random() * 40}%`;
+            return;
+        }
+
+        const width = leaf.offsetWidth;
+        leaf.style.left = `-${width + 12}px`;
+        const crossing = anime({
+            targets: leaf,
+            translateX: [0, leaves.parentElement.clientWidth + width + 24],
+            duration: 11000 + Math.random() * 9000,
+            easing: 'linear',
+            loop: true
+        });
+        // First pass starts already in view: no wondering where the thought went.
+        // (pause/play around seek: anime.js only re-bases its clock on play.)
+        crossing.pause();
+        crossing.seek?.(crossing.duration * (width + 20) / (leaves.parentElement.clientWidth + width + 24));
+        crossing.play();
+
+        // Gentle tilt only: the text has to stay readable the whole way.
+        const bob = 4 + Math.random() * 7;
+        const tilt = 3 + Math.random() * 5;
+        anime({
+            targets: leaf.firstElementChild,
+            translateY: [-bob, bob],
+            rotate: [-tilt, tilt],
+            duration: 1600 + Math.random() * 1600,
+            easing: 'easeInOutSine',
+            direction: 'alternate',
+            loop: true
+        });
+    }
+
+    const submit = () => {
+        const text = input.value.trim();
+        if (!text) { input.focus(); return; }
+        launchLeaf(text);
+        input.value = '';
+        state.persistence.practicado.hojas = true;
+        saveState();
+    };
+    document.getElementById('btn-launch-leaf').addEventListener('click', submit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+    focusInput(input);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -578,6 +462,8 @@ function renderRadioDoomGloomTool(container) {
     const savedRadioData = state.persistence?.grounding?.radio || {};
 
     let broadcast = savedRadioData.broadcast || '';
+    // How much attention the station gets — not whether it is on air. Lowering it
+    // makes the text smaller, never illegible: the mind keeps broadcasting.
     let volume = 80;
     let tuning = 50;
     let defusedText = savedRadioData.defusedText || '';
@@ -586,6 +472,7 @@ function renderRadioDoomGloomTool(container) {
     let textShape = savedRadioData.textShape || 'normal';
     let snippets = Array.isArray(savedRadioData.snippets) ? savedRadioData.snippets : [];
     let snippetDraft = '';
+    let editorOpen = false;
 
     const stations = [
         { id: 'critic', label: '94.2 FM - El Crítico Interno', color: '#ef4444' },
@@ -593,12 +480,15 @@ function renderRadioDoomGloomTool(container) {
         { id: 'past', label: '88.1 FM - Melancolía & Culpa', color: '#3b82f6' }
     ];
 
+    const attentionScale = () => 0.75 + volume / 400;
+    const staticOpacity = () => 0.08 + ((100 - volume) / 100) * 0.22;
+
     const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
     // Five real, distinct ACT defusion moves — not five wordings of the same
     // prefix trick. Each does something different to the thought: separates
     // it from the person, hands the voice back to "the mind", labels it as a
-    // familiar story, or wears down its charge through repetition.
+    // familiar story, or turns it into plain sound through repetition.
     const defusionTechniques = [
         {
             label: '«Estoy teniendo el pensamiento de que...»',
@@ -613,7 +503,7 @@ function renderRadioDoomGloomTool(container) {
         {
             label: '«Gracias, mente»',
             hint: 'Reconoce la intención de protegerte, sin obedecerla.',
-            apply: (t) => `Gracias, mente. Sé que quieres ayudar. ${lowerFirst(t)}`
+            apply: (t) => `Gracias, mente, por decirme que ${lowerFirst(t)}`
         },
         {
             label: '«Ahí está esa historia otra vez...»',
@@ -621,8 +511,8 @@ function renderRadioDoomGloomTool(container) {
             apply: (t) => `Ahí está esa historia otra vez: "${t}"`
         },
         {
-            label: 'Repetirlo hasta que pierda peso',
-            hint: 'El mismo sonido, una y otra vez, hasta que suene solo a sonido.',
+            label: 'Repetirlo en voz alta',
+            hint: 'Mejor con una sola palabra («fracaso»). Nota el sonido, no solo el significado.',
             apply: (t) => Array(6).fill(t).join(' · ')
         }
     ];
@@ -632,11 +522,15 @@ function renderRadioDoomGloomTool(container) {
         intro: 'Vamos a poner ese pensamiento en una emisora de radio. Una voz que transmite, no una verdad. ¿Cuál sería el nombre de esa emisora?',
         questions: [
             '¿Puedes escuchar la voz sin creerle del todo?',
-            '¿Qué cambia si lo decís como "mi mente dice que..." en lugar de creerlo directamente?',
-            '¿Cuánto volumen le estás dando a esa emisora ahora mismo?'
+            '¿Qué notas si lo dices como «mi mente dice que…»?',
+            '¿Cuánta atención le estás dando a esa emisora ahora mismo?'
         ],
-        abort: 'El paciente se ríe de sus pensamientos de forma defensiva o usa la herramienta para evitar sentirlos. Detener y explorar qué está evitando.'
+        abort: 'El paciente se ríe de sus pensamientos de forma defensiva, intenta silenciar la emisora o usa la herramienta para evitar sentirlos. Detener y explorar qué está evitando.'
     });
+
+    const attentionNote = () => (volume < 40
+        ? 'La emisora sigue al aire, con más estática. Mandarla callar también es atenderla.'
+        : 'La emisora suena de fondo o en primer plano. El mensaje es el mismo.');
 
     const internalRender = () => {
         const currentStation = stations[Math.floor((tuning / 101) * stations.length)];
@@ -648,15 +542,6 @@ function renderRadioDoomGloomTool(container) {
         };
 
         const persistRadioState = () => {
-            state.persistence.grounding ??= {
-                hojas: { contexto: '', aprendizaje: '', accion: '' },
-                cielo: { contexto: '', aprendizaje: '', accion: '' },
-                visualizador: { contexto: '', aprendizaje: '', accion: '' },
-                radio: { contexto: '', aprendizaje: '', accion: '' },
-                lucha: { contexto: '', aprendizaje: '', accion: '' }
-            };
-            state.persistence.grounding.radio ??= { contexto: '', aprendizaje: '', accion: '' };
-
             Object.assign(state.persistence.grounding.radio, {
                 broadcast,
                 defusedText,
@@ -671,164 +556,113 @@ function renderRadioDoomGloomTool(container) {
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
+                <p class="tool-intro">Una voz que transmite. No hace falta apagarla ni obedecerla.</p>
 
-                <div class="radio-interface glass" style="padding: 1.5rem; border-radius: var(--radius-lg); border: 2px solid ${currentStation.color}88; background: rgba(0,0,0,0.2);">
-                    <div class="radio-screen" style="background: #050a05; padding: 1.5rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-family: 'Courier New', monospace; color: ${currentStation.color}; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
-                        <div class="noise-overlay" style="opacity: ${(100 - volume) / 100 + 0.1};"></div>
-                        <div style="font-size: 0.6rem; margin-bottom: 0.5rem; opacity: 0.7; letter-spacing: 2px;">${currentStation.label}</div>
-                        <div id="broadcast-text" style="font-size: ${customFontSize}px; text-align: center; font-weight: bold; transition: all 0.2s ease; transform: scale(${0.5 + (volume / 200)}) translateY(${(100 - volume) / 2}px); color: ${customColor}; ${shapeStyleMap[textShape]}">
-                            ${broadcast ? `"${esc(broadcast)}"` : 'BUSCANDO SEÑAL...'}
+                <div class="radio-interface scene" style="--station: ${currentStation.color};">
+                    <div class="radio-screen">
+                        <div class="noise-overlay" style="opacity: ${staticOpacity()};"></div>
+                        <div class="radio-station" id="radio-station">${currentStation.label}</div>
+                        <div id="broadcast-text" style="font-size: ${customFontSize}px; transform: scale(${attentionScale()}); color: ${esc(customColor)}; ${shapeStyleMap[textShape] || ''}">
+                            ${broadcast ? `«${esc(broadcast)}»` : 'Buscando señal…'}
                         </div>
                     </div>
-
-                    <div class="radio-controls" style="display: flex; flex-direction: column; gap: 1rem;">
-                        <input type="text" id="radio-input" class="input-field" value="${esc(broadcast)}" placeholder="¿Qué dice la voz ahora mismo?" style="background: rgba(255,255,255,0.05); border-color: ${currentStation.color}44;">
-
-                        <div style="display: flex; align-items: center; gap: 0.75rem;">
-                            <span style="font-size: 0.7rem; color: var(--color-text-secondary); min-width: 60px;">Volumen</span>
-                            <input type="range" id="radio-volume" min="0" max="100" value="${volume}" class="slider-act" style="flex: 1;">
-                            <span style="font-size: 0.7rem; color: var(--color-text-secondary); min-width: 30px;">${volume}%</span>
-                        </div>
-
-                        <div style="display: flex; align-items: center; gap: 0.75rem;">
-                            <span style="font-size: 0.7rem; color: var(--color-text-secondary); min-width: 60px;">Emisora</span>
-                            <input type="range" id="radio-tuning" min="0" max="100" value="${tuning}" class="slider-act" style="flex: 1;">
-                        </div>
+                    <div class="property-group">
+                        <label for="radio-input">¿Qué dice la voz ahora mismo?</label>
+                        <input type="text" id="radio-input" class="input-field" value="${esc(broadcast)}" autocomplete="off">
                     </div>
-                </div>
-
-                <div class="glass" style="margin-top: 1rem; padding: 1rem; border-radius: var(--radius-md);">
-                    <h4 style="font-size: 0.8rem; color: var(--color-primary); margin-bottom: 0.75rem;">Editor de mensaje</h4>
-                    <p style="font-size: 0.75rem; color: var(--color-text-secondary); margin-bottom: 0.75rem;">Ajustá el texto para clarificar el ejercicio y guardar frases durante la sesión.</p>
-                    <div style="display: grid; gap: 0.75rem;">
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; align-items: center;">
-                            <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--color-text-secondary);">
-                                Color
-                                <input type="color" id="radio-color" value="${customColor}" style="width: 34px; height: 28px; border: none; background: transparent; cursor: pointer;">
-                            </label>
-                            <label style="display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.72rem; color: var(--color-text-secondary);">
-                                Tamaño (${customFontSize}px)
-                                <input type="range" id="radio-font-size" min="12" max="32" value="${customFontSize}" class="slider-act">
-                            </label>
-                            <label style="display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.72rem; color: var(--color-text-secondary);">
-                                Forma
-                                <select id="radio-shape" class="input-field" style="height: 2rem; font-size: 0.75rem; padding: 0.2rem 0.5rem;">
-                                    <option value="normal" ${textShape === 'normal' ? 'selected' : ''}>Normal</option>
-                                    <option value="mayusculas" ${textShape === 'mayusculas' ? 'selected' : ''}>MAYÚSCULAS</option>
-                                    <option value="espaciado" ${textShape === 'espaciado' ? 'selected' : ''}>Espaciado</option>
-                                    <option value="italica" ${textShape === 'italica' ? 'selected' : ''}>Itálica</option>
-                                </select>
-                            </label>
-                        </div>
-
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input type="text" id="snippet-input" class="input-field" placeholder="Escribí una frase para reutilizar" value="${esc(snippetDraft)}" style="font-size: 0.8rem;">
-                            <button id="btn-add-snippet" class="btn-primary" style="padding: 0.45rem 0.8rem; font-size: 0.75rem;">Agregar</button>
-                        </div>
-
-                        <div id="snippet-list" style="display: flex; flex-direction: column; gap: 0.4rem;">
-                            ${snippets.length
-                ? snippets.map((snippet, index) => `
-                                      <div style="display: flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); padding: 0.4rem 0.5rem;">
-                                        <button class="btn-use-snippet" data-index="${index}" style="flex: 1; text-align: left; font-size: 0.76rem; color: var(--color-text-secondary); background: transparent; border: none; cursor: pointer;">${esc(snippet)}</button>
-                                        <button class="btn-delete-snippet" data-index="${index}" style="font-size: 0.72rem; color: #ef4444; background: transparent; border: 1px solid #ef444466; border-radius: 6px; padding: 0.2rem 0.45rem; cursor: pointer;">Borrar</button>
-                                      </div>
-                                  `).join('')
-                : '<p style="font-size: 0.72rem; color: var(--color-text-secondary); margin: 0;">Todavía no hay frases guardadas.</p>'}
-                        </div>
+                    <div class="property-group">
+                        <label for="radio-volume">Atención que le das</label>
+                        <input type="range" id="radio-volume" min="0" max="100" value="${volume}" class="slider-act">
+                        <p class="hint" id="radio-attention-note">${attentionNote()}</p>
+                    </div>
+                    <div class="property-group">
+                        <label for="radio-tuning">Emisora</label>
+                        <input type="range" id="radio-tuning" min="0" max="100" value="${tuning}" class="slider-act">
                     </div>
                 </div>
 
-                <!-- Defusión lingüística -->
-                <div class="glass" style="margin-top: 1rem; padding: 1rem; border-radius: var(--radius-md);">
-                    <h4 style="font-size: 0.8rem; color: var(--color-primary); margin-bottom: 0.25rem;">Defusión lingüística</h4>
-                    <p style="font-size: 0.75rem; color: var(--color-text-secondary); margin-bottom: 0.75rem;">Cada técnica le hace algo distinto al pensamiento de arriba. Elegí una y después editá el resultado como quieras — es tuyo, no un molde fijo.</p>
-                    <div style="display: flex; flex-direction: column; gap: 0.5rem;" id="defusion-buttons">
+                <section class="panel">
+                    <h4 class="panel-title">Defusión lingüística</h4>
+                    <p class="hint">Elige una técnica y edita el resultado como quieras.</p>
+                    <div class="defusion-list" id="defusion-buttons">
                         ${defusionTechniques.map((d, i) => `
-                            <button class="btn-defusion" data-idx="${i}"
-                                style="text-align: left; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm);
-                                       background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border);
-                                       color: var(--color-text-secondary); font-size: 0.78rem; cursor: pointer;
-                                       transition: all 0.2s; line-height: 1.4;">
-                                <span style="display: block; color: var(--color-text-primary); font-weight: 600;">${d.label}</span>
-                                <span style="display: block; font-size: 0.68rem; opacity: 0.75; margin-top: 0.15rem;">${d.hint}</span>
+                            <button type="button" class="btn-defusion" data-idx="${i}">
+                                <strong>${d.label}</strong>
+                                <span>${d.hint}</span>
                             </button>
                         `).join('')}
                     </div>
-
-                    <textarea id="defused-result" class="input-field" rows="3"
-                        placeholder="Elige una técnica arriba, o escribe la reformulación..."
-                        style="margin-top: 0.75rem; font-style: italic; resize: vertical; width: 100%; box-sizing: border-box;">${esc(defusedText)}</textarea>
-
-                    <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
-                        <button id="btn-defused-broadcast" class="btn-ghost" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i data-lucide="radio" style="width: 0.9rem; height: 0.9rem; vertical-align: middle; margin-right: 0.3rem;"></i>Usar como emisión</button>
-                        <button id="btn-defused-save" class="btn-ghost" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i data-lucide="save" style="width: 0.9rem; height: 0.9rem; vertical-align: middle; margin-right: 0.3rem;"></i>Guardar como frase</button>
+                    <div class="property-group">
+                        <label for="defused-result">Cómo suena ahora</label>
+                        <textarea id="defused-result" class="input-field" rows="3">${esc(defusedText)}</textarea>
                     </div>
-                </div>
-
-                <div class="glass" style="margin-top: 1rem; padding: 1rem; border-radius: var(--radius-md);">
-                    <h4 style="margin-bottom: 0.25rem; font-size: 0.85rem;">Aterrizaje clínico</h4>
-                    <p style="font-size: 0.7rem; color: var(--color-text-secondary); margin-bottom: 0.75rem;">Tres pasos para cerrar el ejercicio: dónde apareció, qué cambió, qué acción sigue.</p>
-                    <div class="grounding-fields" style="display: grid; gap: 0.5rem;">
-                        ${groundingField('radio-contexto', '¿En qué situación apareció esta emisora?', esc(state.persistence.grounding?.radio?.contexto || ''))}
-                        ${groundingField('radio-aprendizaje', '¿Qué notaste al escucharla como voz de la mente?', esc(state.persistence.grounding?.radio?.aprendizaje || ''))}
-                        ${groundingField('radio-accion', 'Aunque suene fuerte, ¿qué acción eliges sostener?', esc(state.persistence.grounding?.radio?.accion || ''))}
+                    <div class="btn-pair">
+                        <button type="button" id="btn-defused-broadcast" class="btn-ghost btn-small"><i data-lucide="radio"></i>Usar como emisión</button>
+                        <button type="button" id="btn-defused-save" class="btn-ghost btn-small"><i data-lucide="bookmark"></i>Guardar frase</button>
                     </div>
-                </div>
+                </section>
+
+                <details class="panel" id="radio-editor" ${editorOpen ? 'open' : ''}>
+                    <summary>Apariencia y frases guardadas${snippets.length ? ` (${snippets.length})` : ''}</summary>
+                    <div class="radio-style">
+                        <label>Color <input type="color" id="radio-color" value="${esc(customColor)}"></label>
+                        <label>Tamaño <input type="range" id="radio-font-size" min="12" max="32" value="${customFontSize}" class="slider-act"></label>
+                        <label>Forma
+                            <select id="radio-shape" class="input-field">
+                                ${[['normal', 'Normal'], ['mayusculas', 'MAYÚSCULAS'], ['espaciado', 'Espaciado'], ['italica', 'Itálica']].map(([v, l]) => `<option value="${v}" ${textShape === v ? 'selected' : ''}>${l}</option>`).join('')}
+                            </select>
+                        </label>
+                    </div>
+                    <div class="input-row">
+                        <label for="snippet-input" class="sr-only">Frase para reutilizar</label>
+                        <input type="text" id="snippet-input" class="input-field" placeholder="Frase para reutilizar" value="${esc(snippetDraft)}" autocomplete="off">
+                        <button type="button" id="btn-add-snippet" class="btn-ghost">Guardar</button>
+                    </div>
+                    <div id="snippet-list" class="row-list">
+                        ${snippets.length
+                ? snippets.map((snippet, index) => `
+                            <div class="row-item">
+                                <button type="button" class="btn-use-snippet" data-index="${index}" title="Usar como emisión">${esc(snippet)}</button>
+                                <button type="button" class="item-remove-btn btn-delete-snippet" data-index="${index}" aria-label="Quitar frase">×</button>
+                            </div>
+                        `).join('')
+                : '<p class="hint">Todavía no hay frases guardadas.</p>'}
+                    </div>
+                </details>
+
+                ${renderGrounding('radio', [
+                    '¿En qué situación aparece esta emisora?',
+                    '¿Qué notaste al escucharla como voz de la mente?',
+                    'Con la emisora encendida, ¿qué eliges hacer?'
+                ])}
             </div>
         `;
 
-        attachGuideBadgeEvents();
-        document.getElementById('radio-input')?.focus();
-
-        ['contexto', 'aprendizaje', 'accion'].forEach((key) => {
-            const el = document.getElementById(`radio-${key}`);
-            el?.addEventListener('input', (e) => {
-                state.persistence.grounding ??= {
-                    hojas: { contexto: '', aprendizaje: '', accion: '' },
-                    cielo: { contexto: '', aprendizaje: '', accion: '' },
-                    visualizador: { contexto: '', aprendizaje: '', accion: '' },
-                    radio: { contexto: '', aprendizaje: '', accion: '' },
-                    lucha: { contexto: '', aprendizaje: '', accion: '' }
-                };
-                state.persistence.grounding.radio ??= { contexto: '', aprendizaje: '', accion: '' };
-                state.persistence.grounding.radio[key] = e.target.value;
-                saveState();
-            });
-        });
+        attachGuideBadgeEvents(container);
+        attachGrounding('radio');
+        document.getElementById('radio-editor').addEventListener('toggle', (e) => { editorOpen = e.target.open; });
 
         document.getElementById('radio-input').addEventListener('input', (e) => {
             broadcast = e.target.value;
             const text = document.getElementById('broadcast-text');
-            text.innerHTML = broadcast ? `"${esc(broadcast)}"` : 'BUSCANDO SEÑAL...';
+            text.textContent = broadcast ? `«${broadcast}»` : 'Buscando señal…';
             persistRadioState();
         });
 
         document.getElementById('radio-volume').addEventListener('input', (e) => {
-            volume = e.target.value;
+            volume = Number(e.target.value);
             radioAudio.setVolume((100 - volume) / 100);
             const overlay = container.querySelector('.noise-overlay');
-            if (overlay) overlay.style.opacity = (100 - volume) / 100 + 0.1;
-            const broadcastText = document.getElementById('broadcast-text');
-            if (broadcastText) {
-                const scale = 0.5 + (volume / 200);
-                const translateY = (100 - volume) / 2;
-                broadcastText.style.transform = `scale(${scale}) translateY(${translateY}px)`;
-            }
-            const volLabel = e.target.nextElementSibling;
-            if (volLabel) volLabel.textContent = `${volume}%`;
+            if (overlay) overlay.style.opacity = staticOpacity();
+            document.getElementById('broadcast-text').style.transform = `scale(${attentionScale()})`;
+            document.getElementById('radio-attention-note').textContent = attentionNote();
         });
 
         document.getElementById('radio-tuning').addEventListener('input', (e) => {
-            tuning = e.target.value;
-            radioAudio.init();
-            const currentStation = stations[Math.floor((tuning / 101) * stations.length)];
-            const interfaceEl = container.querySelector('.radio-interface');
-            if (interfaceEl) interfaceEl.style.borderColor = currentStation.color + '88';
-            const screenEl = container.querySelector('.radio-screen');
-            if (screenEl) screenEl.style.color = currentStation.color;
-            const labelEl = container.querySelector('.radio-screen > div:nth-child(2)');
-            if (labelEl) labelEl.textContent = currentStation.label;
+            tuning = Number(e.target.value);
+            const station = stations[Math.floor((tuning / 101) * stations.length)];
+            container.querySelector('.radio-interface').style.setProperty('--station', station.color);
+            document.getElementById('radio-station').textContent = station.label;
         });
 
         document.getElementById('radio-color')?.addEventListener('input', (e) => {
@@ -843,8 +677,6 @@ function renderRadioDoomGloomTool(container) {
             persistRadioState();
             const text = document.getElementById('broadcast-text');
             if (text) text.style.fontSize = `${customFontSize}px`;
-            const lbl = e.target.parentElement;
-            if (lbl && lbl.childNodes[0]) lbl.childNodes[0].nodeValue = `Tamaño (${customFontSize}px) `;
         });
 
         document.getElementById('radio-shape')?.addEventListener('change', (e) => {
@@ -882,13 +714,13 @@ function renderRadioDoomGloomTool(container) {
                 snippets = [...snippets];
                 persistRadioState();
                 internalRender();
-                showToast('Frase borrada', {
+                showToast('Frase quitada', {
                     actionLabel: 'Deshacer',
                     onAction: () => {
                         snippets.splice(index, 0, removed);
                         snippets = [...snippets];
                         persistRadioState();
-                        internalRender();
+                        if (container.isConnected) internalRender();
                     }
                 });
             });
@@ -897,14 +729,18 @@ function renderRadioDoomGloomTool(container) {
         document.querySelectorAll('.btn-defusion').forEach(btn => {
             btn.addEventListener('click', () => {
                 const technique = defusionTechniques[Number(btn.dataset.idx)];
-                const base = broadcast.trim() || '...';
+                const base = broadcast.trim();
+                if (!base) {
+                    showToast('Escribe primero qué dice la voz');
+                    document.getElementById('radio-input').focus();
+                    return;
+                }
                 defusedText = technique.apply(base);
 
                 const result = document.getElementById('defused-result');
                 if (result) result.value = defusedText;
 
-                document.querySelectorAll('.btn-defusion').forEach(b => b.style.borderColor = 'var(--glass-border)');
-                btn.style.borderColor = 'var(--color-primary)';
+                container.querySelectorAll('.btn-defusion').forEach(b => b.classList.toggle('active', b === btn));
                 persistRadioState();
             });
         });
@@ -939,130 +775,75 @@ function renderRadioDoomGloomTool(container) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function renderInterruptorLuchaTool(container) {
-    // The struggle switch is a real ACT metaphor, but pressing a button doesn't evoke
-    // the *cost* of struggling. While the switch is on LUCHA, a tension bar climbs on its
-    // own (mounting cost, pure CSS — no timer to clean up); on release we reflect back how
-    // many seconds the struggle was held. The cost becomes something the patient watches.
-    let isStruggling = true;
-    let struggleStart = Date.now();
-    let lastCost = null;
+    // The tool starts by asking: it does not assume the person is struggling.
+    // Two bars carry the metaphor. The experience stays exactly the same in both
+    // positions; only the effort of fighting it is added or not. Nothing is timed
+    // or counted, and nothing suggests that letting go makes the feeling smaller.
+    let stance = null; // null | 'lucha' | 'disposicion'
 
     const guide = renderGuideBadge({
-        trigger: 'El paciente describe resistencia activa a sentir, tensión corporal, o verbaliza que "no quiere sentir esto". Útil para hacer visible la lucha que ya está ocurriendo.',
-        intro: 'Quiero mostrarte algo. En este momento, ¿estás peleando con lo que estás sintiendo o lo estás dejando estar?',
+        trigger: 'El paciente describe resistencia activa a sentir, tensión corporal, o dice que «no quiere sentir esto». Útil para hacer visible la lucha que ya está ocurriendo.',
+        intro: 'Quiero mostrarte algo. Con lo que estás sintiendo ahora, ¿estás peleando, o lo estás dejando estar?',
         questions: [
-            '¿Qué pasa en tu cuerpo cuando eliges no pelear?',
-            '¿La emoción cambió, o solo cambió tu relación con ella?',
-            '¿Cuánta energía está costando mantener esa lucha?'
+            '¿Dónde notas la pelea en el cuerpo?',
+            'Al dejarla estar, ¿la emoción se fue, o sigue ahí?',
+            '¿Qué podrías hacer con la energía que se va en pelear?'
         ],
-        abort: 'El paciente usa el toggle repetidamente buscando alivio o empieza a frustrarse. La herramienta se está convirtiendo en otro mecanismo de control. Pausar.'
+        abort: 'El paciente cambia el interruptor una y otra vez buscando alivio, o se frustra porque la emoción sigue. La herramienta se volvió otro intento de control. Pausar.'
     });
 
-    const internalRender = () => {
-        container.innerHTML = `
-            <div class="tool-content">
-                ${guide}
-
-                <div class="switch-container glass" style="padding: 2rem; border-radius: var(--radius-lg); display: flex; flex-direction: column; align-items: center; gap: 1.5rem; position: relative; overflow: hidden;">
-                    <div class="switch-aura ${!isStruggling ? 'active' : ''}"></div>
-
-                    <!-- Fase 1: pregunta antes del toggle -->
-                    <div style="text-align: center; z-index: 2;">
-                        <p style="font-size: 0.85rem; color: var(--color-text-secondary); margin-bottom: 0.5rem;">En este momento, ¿qué estás haciendo con esta experiencia?</p>
-                    </div>
-
-                    <div id="struggle-toggle" style="width: 70px; height: 120px; background: #1e293b; border-radius: 35px; padding: 5px; cursor: pointer; position: relative; border: 3px solid ${isStruggling ? '#ef4444' : '#3b82f6'}; transition: 0.3s; z-index: 2;">
-                        <div style="width: 60px; height: 60px; background: white; border-radius: 50%; position: absolute; left: 2px; transition: 0.4s; top: ${isStruggling ? '5px' : '55px'}; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.3); ${isStruggling ? 'animation: luchaShake 0.35s ease-in-out infinite;' : ''}">
-                            ${isStruggling ? '<i data-lucide="zap" style="width: 1.5rem; height: 1.5rem; color: #ef4444;"></i>' : '<i data-lucide="waves" style="width: 1.5rem; height: 1.5rem; color: #3b82f6;"></i>'}
-                        </div>
-                    </div>
-
-                    <div style="z-index: 2; text-align: center;">
-                        <h4 style="color: ${isStruggling ? '#ef4444' : '#3b82f6'}; margin-bottom: 0.4rem; font-size: 1rem;">
-                            ${isStruggling ? 'LUCHA' : 'DISPOSICIÓN'}
-                        </h4>
-                        <p class="clinical-note" style="max-width: 220px; font-size: 0.8rem;">
-                            ${isStruggling
-                ? 'Estás peleando con tu experiencia. Mira lo que cuesta sostenerlo.'
-                : 'Has elegido no pelear por un momento. ¿Qué notas ahora?'}
-                        </p>
-                    </div>
-
-                    ${isStruggling ? `
-                    <!-- Coste creciente de la lucha (animación CSS, sin timers) -->
-                    <div style="width: 100%; max-width: 240px; z-index: 2;">
-                        <div style="height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden;">
-                            <div style="height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); animation: luchaTension 25s linear forwards;"></div>
-                        </div>
-                        <p style="font-size: 0.7rem; color: #ef4444; text-align: center; margin-top: 0.35rem;">El coste sube cuanto más peleás.</p>
-                    </div>
-                    ` : `
-                    <!-- Fase 2: invitación a observar después del toggle -->
-                    ${lastCost !== null ? `
-                    <p style="font-size: 0.78rem; color: #3b82f6; z-index: 2; max-width: 240px; text-align: center;">
-                        Sostuviste la lucha ~${lastCost}s. Eso costó energía. ¿La sientes al soltarla?
-                    </p>
-                    ` : ''}
-                    <p style="font-size: 0.78rem; color: var(--color-text-secondary); z-index: 2; max-width: 240px; text-align: center;">
-                        ¿Qué notas en tu cuerpo o en la experiencia ahora? Regístralo abajo, en el aterrizaje.
-                    </p>
-                    `}
-
-                    <p style="font-size: 0.7rem; color: var(--color-text-secondary); z-index: 2; font-style: italic; max-width: 220px; text-align: center;">
-                        El objetivo no es apagar la lucha, sino notarla.
-                    </p>
-                </div>
-
-                <div class="glass" style="margin-top: 1rem; padding: 1rem; border-radius: var(--radius-md);">
-                    <h4 style="margin-bottom: 0.25rem; font-size: 0.85rem;">Aterrizaje clínico</h4>
-                    <p style="font-size: 0.7rem; color: var(--color-text-secondary); margin-bottom: 0.75rem;">Tres pasos para cerrar el ejercicio: dónde apareció, qué cambió, qué acción sigue.</p>
-                    <div class="grounding-fields" style="display: grid; gap: 0.5rem;">
-                        ${groundingField('lucha-contexto', '¿Cuándo se activa más esta lucha en tu semana?', esc(state.persistence.grounding?.lucha?.contexto || ''))}
-                        ${groundingField('lucha-aprendizaje', '¿Qué notaste al dejar de pelear por unos segundos?', esc(state.persistence.grounding?.lucha?.aprendizaje || ''))}
-                        ${groundingField('lucha-accion', 'Con esta emoción presente, ¿qué acción valiosa puedes sostener?', esc(state.persistence.grounding?.lucha?.accion || ''))}
-                    </div>
-                </div>
-            </div>
-            <style>
-                @keyframes luchaTension { from { width: 0%; } to { width: 100%; } }
-                @keyframes luchaShake {
-                    0%, 100% { transform: translateX(0); }
-                    25% { transform: translateX(-2px); }
-                    75% { transform: translateX(2px); }
-                }
-            </style>
-        `;
-
-        attachGuideBadgeEvents();
-
-        document.getElementById('struggle-toggle').addEventListener('click', () => {
-            if (isStruggling) {
-                lastCost = Math.round((Date.now() - struggleStart) / 1000);
-                isStruggling = false;
-            } else {
-                struggleStart = Date.now();
-                lastCost = null;
-                isStruggling = true;
-            }
-            internalRender();
-        });
-
-        ['contexto', 'aprendizaje', 'accion'].forEach((key) => {
-            const el = document.getElementById(`lucha-${key}`);
-            el?.addEventListener('input', (e) => {
-                state.persistence.grounding ??= {
-                    hojas: { contexto: '', aprendizaje: '', accion: '' },
-                    cielo: { contexto: '', aprendizaje: '', accion: '' },
-                    visualizador: { contexto: '', aprendizaje: '', accion: '' },
-                    radio: { contexto: '', aprendizaje: '', accion: '' },
-                    lucha: { contexto: '', aprendizaje: '', accion: '' }
-                };
-                state.persistence.grounding.lucha ??= { contexto: '', aprendizaje: '', accion: '' };
-                state.persistence.grounding.lucha[key] = e.target.value;
-                saveState();
-            });
-        });
+    const copy = {
+        lucha: { title: 'Lucha encendida', text: 'La emoción está, y además está el esfuerzo de pelear con ella.', note: '¿Qué te está pidiendo esta pelea?' },
+        disposicion: { title: 'Lucha apagada', text: 'La emoción sigue aquí. Por un momento no peleas con ella.', note: '¿Qué notas ahora en el cuerpo?' }
     };
 
-    internalRender();
+    container.innerHTML = `
+        <div class="tool-content">
+            ${guide}
+            <section class="panel lucha" id="lucha-panel">
+                <p class="tool-intro" id="lucha-question">Con lo que sientes ahora, ¿qué estás haciendo?</p>
+                <div class="btn-pair" role="group" aria-labelledby="lucha-question">
+                    <button type="button" class="btn-choice" data-stance="lucha" aria-pressed="false"><i data-lucide="zap"></i>Peleando con ello</button>
+                    <button type="button" class="btn-choice" data-stance="disposicion" aria-pressed="false"><i data-lucide="waves"></i>Dejándolo estar</button>
+                </div>
+                <div id="lucha-body" hidden>
+                    <h4 id="lucha-title" aria-live="polite"></h4>
+                    <p class="hint" id="lucha-text"></p>
+                    <div class="lucha-bar">
+                        <span>La emoción</span>
+                        <div class="bar"><div class="bar-fill bar-fill--emotion"></div></div>
+                    </div>
+                    <div class="lucha-bar">
+                        <span>El esfuerzo de pelear</span>
+                        <div class="bar"><div class="bar-fill bar-fill--effort"></div></div>
+                    </div>
+                    <p class="lucha-note" id="lucha-note"></p>
+                </div>
+            </section>
+
+            ${renderGrounding('lucha', [
+                '¿Cuándo aparece más esta lucha en tu semana?',
+                '¿Qué notaste al dejar de pelear por un momento?',
+                'Con esta emoción presente, ¿qué eliges hacer?'
+            ])}
+        </div>
+    `;
+
+    attachGuideBadgeEvents(container);
+    attachGrounding('lucha');
+
+    const panel = document.getElementById('lucha-panel');
+    container.querySelectorAll('[data-stance]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            stance = btn.dataset.stance;
+            container.querySelectorAll('[data-stance]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            document.getElementById('lucha-body').hidden = false;
+            panel.dataset.stance = stance;
+            document.getElementById('lucha-title').textContent = copy[stance].title;
+            document.getElementById('lucha-text').textContent = copy[stance].text;
+            document.getElementById('lucha-note').textContent = copy[stance].note;
+            state.persistence.practicado.lucha = true;
+            saveState();
+        });
+    });
 }

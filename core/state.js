@@ -16,10 +16,10 @@ export const getDefaultSession = () => ({
     thoughts: [],
     weather: [],
     diana: [
-        { id: 'work', label: 'Trabajo / Educación', x: 0, y: 0 },
-        { id: 'relationships', label: 'Relaciones', x: 0, y: 0 },
-        { id: 'personal', label: 'Personal / Salud', x: 0, y: 0 },
-        { id: 'leisure', label: 'Ocio / Social', x: 0, y: 0 }
+        { id: 'work', label: 'Trabajo / Educación', x: 0, y: 0, marked: false },
+        { id: 'relationships', label: 'Relaciones', x: 0, y: 0, marked: false },
+        { id: 'personal', label: 'Personal / Salud', x: 0, y: 0, marked: false },
+        { id: 'leisure', label: 'Ocio / Social', x: 0, y: 0, marked: false }
     ],
     matrix: { top_left: [], top_right: [], bottom_left: [], bottom_right: [] },
     grounding: {
@@ -33,8 +33,58 @@ export const getDefaultSession = () => ({
     fear: { F: '', E: '', A: '', R: '' },
     dare: { D: '', A: '', R: '', E: '' },
     evitacion: [],
+    // Prácticas sin texto que guardar: solo si se usaron, nunca cuántas veces.
+    practicado: { stop: false, sentidos: false, hojas: false, lucha: false },
     estres: { cupSize: 'medium', load: [], responses: [] }
 });
+
+const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+const clampNum = (v, min, max, fallback) => {
+    if (v === null || v === undefined || v === '') return fallback;
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+const matchOr = (v, re, fallback) => (typeof v === 'string' && re.test(v) ? v : fallback);
+
+// Los .json importados vienen de fuera: estos valores acaban dentro de
+// atributos style, así que solo se aceptan los formatos que la app genera.
+const COLOR_RE = /^#[0-9a-f]{3,8}$/i;
+const SIZE_RE = /^\d+(\.\d+)?(rem|px|em)$/;
+const FONT_RE = /^[\w\s',-]+$/;
+
+function normalizeThought(t) {
+    if (typeof t === 'string') return { text: t };
+    if (!isObj(t)) return null;
+    const out = { ...t, text: String(t.text ?? '') };
+    out.color = matchOr(t.color, COLOR_RE, '#ffffff');
+    out.size = matchOr(t.size, SIZE_RE, '0.9rem');
+    out.fontFamily = matchOr(t.fontFamily, FONT_RE, "'Outfit', sans-serif");
+    out.mode = ['glitch', 'wavy', 'mirror'].includes(t.mode) ? t.mode : null;
+    out.blur = clampNum(t.blur, 0, 3, 0);
+    out.opacity = clampNum(t.opacity, 0.45, 1, 1);
+    out.spacing = clampNum(t.spacing, 0, 20, 0);
+    out.rotateX = clampNum(t.rotateX, -60, 60, 0);
+    out.rotateY = clampNum(t.rotateY, -30, 30, 0);
+    out.x = clampNum(t.x, 0, 92, undefined);
+    out.y = clampNum(t.y, 0, 88, undefined);
+    return out;
+}
+
+function normalizeWeather(w, i) {
+    const text = isObj(w) ? String(w.text ?? '') : String(w ?? '');
+    return {
+        text,
+        x: clampNum(w?.x, 0, 90, 10 + (i % 3) * 25),
+        y: clampNum(w?.y, 0, 80, 12 + (i % 4) * 18)
+    };
+}
+
+function normalizeRadio(r) {
+    const out = { ...r };
+    if ('customColor' in out) out.customColor = matchOr(out.customColor, /^#[0-9a-f]{6}$/i, '#fbbf24');
+    if ('customFontSize' in out) out.customFontSize = clampNum(out.customFontSize, 12, 32, 16);
+    return out;
+}
 
 export function normalizeSession(session) {
     if (!session || typeof session !== 'object') return getDefaultSession();
@@ -54,18 +104,27 @@ export function normalizeSession(session) {
             id: String(d.id || ''),
             label: String(d.label || ''),
             x: Number(d.x) || 0,
-            y: Number(d.y) || 0
+            y: Number(d.y) || 0,
+            // Antes "sin marcar" y "en el centro" eran ambos (0, 0). En sesiones
+            // antiguas solo se puede dar por marcada un área fuera del centro.
+            marked: typeof d.marked === 'boolean' ? d.marked : (Number(d.x) || 0) !== 0 || (Number(d.y) || 0) !== 0
         }))
         : def.diana;
 
-    const safeGrounding = (typeof session.grounding === 'object' && session.grounding !== null)
-        ? { ...def.grounding, ...session.grounding }
-        : def.grounding;
+    const safeGrounding = { ...def.grounding };
+    if (isObj(session.grounding)) {
+        Object.entries(session.grounding).forEach(([k, v]) => {
+            if (isObj(v)) safeGrounding[k] = { ...def.grounding[k], ...v };
+        });
+        safeGrounding.radio = normalizeRadio(safeGrounding.radio);
+    }
 
     const safeEstres = (typeof session.estres === 'object' && session.estres !== null)
         ? {
             cupSize: ['small', 'medium', 'large'].includes(session.estres.cupSize) ? session.estres.cupSize : 'medium',
-            load: Array.isArray(session.estres.load) ? session.estres.load : [],
+            load: Array.isArray(session.estres.load)
+                ? session.estres.load.filter(isObj).map(l => ({ label: String(l.label ?? ''), pct: clampNum(l.pct, 0, 100, 15) }))
+                : [],
             responses: Array.isArray(session.estres.responses) ? session.estres.responses : []
         }
         : def.estres;
@@ -74,8 +133,8 @@ export function normalizeSession(session) {
         ...def,
         ...session,
         date: session.date || def.date,
-        thoughts: Array.isArray(session.thoughts) ? session.thoughts : [],
-        weather: Array.isArray(session.weather) ? session.weather : [],
+        thoughts: Array.isArray(session.thoughts) ? session.thoughts.map(normalizeThought).filter(Boolean) : [],
+        weather: Array.isArray(session.weather) ? session.weather.map(normalizeWeather) : [],
         diana: safeDiana,
         matrix: safeMatrix,
         grounding: safeGrounding,
@@ -83,6 +142,7 @@ export function normalizeSession(session) {
         fear: (typeof session.fear === 'object' && session.fear !== null) ? { ...def.fear, ...session.fear } : def.fear,
         dare: (typeof session.dare === 'object' && session.dare !== null) ? { ...def.dare, ...session.dare } : def.dare,
         evitacion: Array.isArray(session.evitacion) ? session.evitacion : [],
+        practicado: { ...def.practicado, ...(isObj(session.practicado) ? session.practicado : {}) },
         estres: safeEstres
     };
 }
