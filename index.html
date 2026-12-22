@@ -40,8 +40,12 @@
 <body data-theme="dark">
     <div id="app">
         <!-- Application Content will be injected here -->
-        <header style="justify-content: flex-end; margin-bottom: 1rem;">
-            <button id="theme-toggle" class="btn-ghost btn-icon" aria-label="Cambiar tema" title="Cambiar tema"><i data-lucide="sun-medium" style="width: 1.1rem; height: 1.1rem;"></i></button>
+        <header class="app-bar">
+            <h1 class="brand">ACT In-Session</h1>
+            <div class="app-bar__actions">
+                <button type="button" id="btn-sos" aria-label="Abrir SOS: herramientas de anclaje" title="SOS · Anclaje">SOS</button>
+                <button type="button" id="theme-toggle" class="btn-ghost btn-icon" aria-label="Cambiar entre tema claro y oscuro" title="Cambiar tema"><i data-lucide="sun-medium"></i></button>
+            </div>
         </header>
 
         <main id="main-content" class="screen">
@@ -50,10 +54,8 @@
         </main>
 
         <footer class="disclaimer">
-            “Esta herramienta apoya el trabajo clínico, no lo sustituye.”
+            Esta herramienta apoya el trabajo clínico, no lo sustituye.
         </footer>
-
-        <button id="btn-sos" class="btn-primary" aria-label="Abrir módulo SOS de crisis" title="SOS · Regulación en crisis"><span style="font-size: 0.8rem; font-weight: 800; letter-spacing: 0.5px;">SOS</span></button>
     </div>
 
     <!-- Scripts -->
@@ -98,7 +100,9 @@
                     })
                     .catch(err => console.log('SW failed', err));
 
-                let refreshing = false;
+                // On the very first visit there is no previous controller: the worker
+                // taking over must not reload the page under a session in progress.
+                let refreshing = !navigator.serviceWorker.controller;
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
                     if (!refreshing) {
                         refreshing = true;

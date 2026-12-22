@@ -70,4 +70,32 @@ describe('core/state', () => {
         assert.equal(state.persistence.thoughts.length, 0);
         assert.equal(state.persistence.matrix.top_right.length, 0);
     });
+
+    it('distingue un área en el centro de la Diana de un área sin marcar', () => {
+        const base = { id: 'work', label: 'Trabajo' };
+        const { diana } = normalizeSession({ diana: [
+            { ...base, x: 0, y: 0, marked: true },
+            { ...base, x: 0, y: 0 },   // sesión antigua: no se puede saber
+            { ...base, x: 40, y: 10 }  // sesión antigua: fuera del centro
+        ] });
+        assert.deepEqual(diana.map(d => d.marked), [true, false, true]);
+    });
+
+    it('descarta estilos inyectados en un .json importado', () => {
+        const evil = 'red;background:url(https://example.com/x)';
+        const n = normalizeSession({
+            thoughts: [{ text: 'a', color: evil, size: evil, fontFamily: evil, mode: evil, blur: evil, x: evil }],
+            weather: [{ text: 'b', x: evil, y: evil }],
+            grounding: { radio: { customColor: evil, customFontSize: evil } }
+        });
+        assert.ok(!JSON.stringify(n).includes('url('));
+    });
+
+    it('conserva los formatos antiguos de pensamientos y clima en texto plano', () => {
+        const n = normalizeSession({ thoughts: ['No puedo'], weather: ['Niebla'] });
+        assert.equal(n.thoughts[0].text, 'No puedo');
+        assert.equal(n.weather[0].text, 'Niebla');
+        assert.ok(Number.isFinite(n.weather[0].x));
+        assert.equal(n.practicado.stop, false);
+    });
 });

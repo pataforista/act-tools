@@ -17,7 +17,7 @@ import { renderAnalisisModule } from './modules/analisis.js';
 import { renderResumenModule, renderHomeworkScreen } from './modules/resumen.js';
 import { renderSOSModule } from './modules/sos.js';
 import { renderEstresModule } from './modules/estres.js';
-import { showToast } from './ui/utils.js';
+import { showToast, stopAnimations } from './ui/utils.js';
 import { radioAudio } from './core/audio.js';
 
 const mainContent = document.getElementById('main-content');
@@ -68,9 +68,23 @@ function triggerImport() {
     input.click();
 }
 
+// Every screen change starts clean: no loops running on detached nodes, no
+// radio static left on, and the new screen read from the top.
+function leaveScreen() {
+    stopAnimations();
+    radioAudio.stop();
+}
+
+function enterScreen() {
+    window.scrollTo(0, 0);
+    mainContent.querySelector('h2')?.focus({ preventScroll: true });
+}
+
 function navigateToHome() {
+    leaveScreen();
     setSosVisible(true);
     renderHexaflexModule(mainContent, { modules, loadModule, renderHome: navigateToHome, togglePause, sessionMenu });
+    window.scrollTo(0, 0);
 }
 
 function renderHomeworkView() {
@@ -80,21 +94,25 @@ function renderHomeworkView() {
 }
 
 function loadModule(id) {
+    leaveScreen();
     if (id === 'resumen') {
         renderResumenModule(mainContent, { navigateToHome, renderHomeworkView });
+        enterScreen();
         return;
     }
 
     const config = modules.find(m => m.id === id);
     if (!config) return;
 
-    if (id === 'abrirse') renderAbrirseModule(mainContent, config, { renderHome: navigateToHome });
+    if (id === 'abrirse' || id === 'defusion') renderAbrirseModule(mainContent, config, { renderHome: navigateToHome });
+    else if (id === 'aceptacion') renderAbrirseModule(mainContent, config, { renderHome: navigateToHome, initialTool: 'lucha' });
     else if (id === 'presente') renderPresenteModule(mainContent, config, { renderHome: navigateToHome });
     else if (id === 'yo') renderPresenteModule(mainContent, config, { renderHome: navigateToHome, initialTool: 'cielo' });
     else if (id === 'importa') renderImportaModule(mainContent, config, { renderHome: navigateToHome });
     else if (id === 'accion') renderImportaModule(mainContent, config, { renderHome: navigateToHome, initialTool: 'paso' });
     else if (id === 'analisis') renderAnalisisModule(mainContent, config, { renderHome: navigateToHome });
     else if (id === 'estres') renderEstresModule(mainContent, config, { renderHome: navigateToHome });
+    enterScreen();
 }
 
 function togglePause() {
@@ -107,7 +125,10 @@ function togglePause() {
 
     const overlay = document.createElement('div');
     overlay.id = 'pause-overlay';
-    overlay.style.cssText = 'position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: rgba(8, 12, 20, 0.92); backdrop-filter: blur(8px); text-align: center; padding: 2rem;';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Sesión en pausa');
+    overlay.style.cssText = 'position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: var(--color-bg); text-align: center; padding: 2rem;';
     overlay.innerHTML = `
         <div style="display: flex; justify-content: center;"><i data-lucide="pause-circle" style="width: 2.5rem; height: 2.5rem; color: var(--color-primary);"></i></div>
         <h2 style="font-size: 1.3rem; color: var(--color-primary); margin: 0;">Sesión en pausa</h2>
@@ -116,7 +137,13 @@ function togglePause() {
     `;
     document.body.appendChild(overlay);
     if (window.lucide) lucide.createIcons();
-    overlay.querySelector('#btn-resume-pause')?.addEventListener('click', () => overlay.remove());
+    const resume = overlay.querySelector('#btn-resume-pause');
+    resume?.addEventListener('click', () => overlay.remove());
+    overlay.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') overlay.remove();
+        if (e.key === 'Tab') { e.preventDefault(); resume?.focus(); }
+    });
+    resume?.focus();
 }
 
 function init() {
@@ -125,6 +152,7 @@ function init() {
     // Global Elements
     const sosBtn = document.getElementById('btn-sos');
     sosBtn?.addEventListener('click', () => {
+        radioAudio.stop();
         mainContent.style.display = 'none';
         setSosVisible(false); // the SOS screen has its own "Cerrar"; a second floating SOS button here is just clutter
         let sosContainer = document.getElementById('sos-content');
@@ -138,9 +166,13 @@ function init() {
 
         const closeSos = () => {
             window.removeEventListener('keydown', handleSosKey);
+            cleanupSos?.();
+            // Emptied, not just hidden: its fields share ids with the tool underneath.
+            sosContainer.innerHTML = '';
             sosContainer.style.display = 'none';
             mainContent.style.display = 'block';
             setSosVisible(true);
+            sosBtn.focus();
         };
 
         const handleSosKey = (e) => {
@@ -151,34 +183,23 @@ function init() {
 
         window.addEventListener('keydown', handleSosKey);
 
-        renderSOSModule(sosContainer, {
+        const cleanupSos = renderSOSModule(sosContainer, {
             navigateToHome: closeSos
         });
+        window.scrollTo(0, 0);
     });
 
     const themeBtn = document.getElementById('theme-toggle');
     themeBtn?.addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         localStorage.setItem('act_theme', state.theme);
-        
-    // Lifecycle & memory optimization for long clinical sessions:
-    // pause active animations and audio when the browser tab is hidden.
-    if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                radioAudio.stop();
-                if (typeof window !== 'undefined' && window.anime && Array.isArray(window.anime.running)) {
-                    window.anime.running.forEach(anim => {
-                        if (anim && typeof anim.pause === 'function') {
-                            anim.pause();
-                        }
-                    });
-                }
-            }
-        });
-    }
+        document.body.setAttribute('data-theme', state.theme);
+    });
 
-    document.body.setAttribute('data-theme', state.theme);
+    // anime.js already suspends and resumes its own loops with the tab; pausing
+    // them by hand left the exercise frozen on return. Only the audio needs it.
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) radioAudio.stop();
     });
 
     document.body.setAttribute('data-theme', state.theme);

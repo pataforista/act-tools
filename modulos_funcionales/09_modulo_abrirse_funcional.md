@@ -1,6 +1,6 @@
 # Módulo 1 · Abrirse
 ## Especificación Funcional
-Versión 1.0
+Versión 1.1 (ver docs/22_enmienda_v1.1.md)
 
 Archivo: 09_modulo_abrirse_funcional.md  
 Nivel: C · Especificación funcional por módulo  
@@ -61,6 +61,12 @@ Inputs prohibidos:
 - Reformulación positiva.
 
 Todo input debe ser **descriptivo, no correctivo**.
+
+---
+
+Entradas al módulo: **Defusión** (Visualizador, Hojas, Radio) y **Aceptación** (Interruptor de la Lucha). El título en pantalla nombra el proceso que se trabaja.
+
+El Interruptor pregunta antes de suponer que hay lucha. La representación de la emoción es idéntica en ambas posturas; solo varía el esfuerzo de pelear.
 
 ---
 

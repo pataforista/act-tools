@@ -2,6 +2,10 @@
  * ACT In-Session - UI Utilities & Components
  */
 
+import { state, saveState } from '../core/state.js';
+import { modules } from '../data/config.js';
+import { escapeHTML as esc } from '../core/security.js';
+
 let toastHideTimer = null;
 
 /**
@@ -14,6 +18,7 @@ export function showToast(message, { actionLabel, onAction, duration } = {}) {
     if (!toast) {
         toast = document.createElement('div');
         toast.className = 'toast';
+        toast.setAttribute('role', 'status');
         document.body.appendChild(toast);
     }
 
@@ -43,68 +48,111 @@ export function showToast(message, { actionLabel, onAction, duration } = {}) {
     toastHideTimer = setTimeout(() => toast.classList.remove('show'), duration || (actionLabel ? 4500 : 2000));
 }
 
-/**
- * Toggles has-more-left/has-more-right on a horizontally scrollable element
- * so a fade only appears at an edge that actually hides more content —
- * never a permanent decoration on a row that already fits.
- */
-export function attachEdgeFade(el) {
-    if (!el) return;
-    const update = () => {
-        const scrollable = el.scrollWidth > el.clientWidth + 1;
-        el.classList.toggle('has-more-right', scrollable && el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
-        el.classList.toggle('has-more-left', scrollable && el.scrollLeft > 1);
-    };
-    update();
-    el.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-}
+const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export { prefersReducedMotion };
 
 /**
- * One "Aterrizaje clínico" question, numbered as a step (see .grounding-field
- * in main.css). Keeps the markup identical across tools that all repeat the
- * same contexto/aprendizaje/acción pattern.
+ * Autofocus only where a keyboard is the likely input. On touch devices a
+ * focus() on render opens the on-screen keyboard and hides the exercise.
  */
-export function groundingField(id, placeholder, value) {
+export function focusInput(el) {
+    if (!el) return;
+    if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) el.focus({ preventScroll: true });
+}
+
+/** Stops every looping animation; call it before leaving a screen or a tool. */
+export function stopAnimations() {
+    if (Array.isArray(window.anime?.running)) {
+        window.anime.running.slice().forEach(a => a?.pause?.());
+    }
+}
+
+/** Tool tabs shared by every module: all tools visible, no hidden overflow. */
+export function renderToolTabs(tools, activeId) {
     return `
-        <div class="grounding-field">
-            <input type="text" id="${id}" class="input-field" placeholder="${placeholder}" value="${value}">
-        </div>
+        <nav class="tool-selector" aria-label="Herramientas" style="--tabs: ${tools.length};">
+            ${tools.map(t => `
+                <button type="button" class="btn-tool ${activeId === t.id ? 'active' : ''}" data-id="${t.id}" ${activeId === t.id ? 'aria-current="true"' : ''}>
+                    <i data-lucide="${t.icon}"></i>
+                    <span>${t.title}</span>
+                </button>
+            `).join('')}
+        </nav>
     `;
 }
 
-export function renderModuleHeader(module, options = {}) {
-    const { showSave = true } = options;
+export function attachToolTabs(container, onSelect) {
+    container.querySelectorAll('.tool-selector .btn-tool').forEach(btn => {
+        btn.addEventListener('click', () => {
+            stopAnimations();
+            const id = btn.dataset.id;
+            onSelect(id);
+            container.querySelector(`.tool-selector .btn-tool[data-id="${id}"]`)?.focus({ preventScroll: true });
+        });
+    });
+}
 
+const GROUNDING_KEYS = ['contexto', 'aprendizaje', 'accion'];
+
+/**
+ * "Aterrizaje clínico": three numbered questions (contexto → aprendizaje →
+ * acción). The question is a visible label, not a placeholder: placeholders
+ * were cut off on phones and vanished as soon as someone typed.
+ */
+export function renderGrounding(toolKey, questions) {
+    const saved = state.persistence.grounding?.[toolKey] || {};
     return `
-        <header class="tool-header">
-            <div class="title-group">
-                <button class="btn-ghost btn-icon" id="btn-back" aria-label="Volver">←</button>
-                <div class="title-text">
-                    <i data-lucide="${module.icon}" style="width: 1.4rem; height: 1.4rem; flex-shrink: 0;"></i>
-                    <h2 class="tool-title">${module.title}</h2>
-                </div>
-            </div>
-            <div class="tool-header__actions">
-                ${showSave ? '<button class="btn-ghost btn-icon" id="btn-global-save" aria-label="Guardar ahora" title="Guardar ahora"><i data-lucide="save" style="width: 1.1rem; height: 1.1rem;"></i></button>' : ''}
-                <button class="btn-ghost" id="btn-close-module">Finalizar</button>
-            </div>
+        <section class="panel grounding" aria-label="Aterrizaje clínico">
+            <h4 class="panel-title">Aterrizaje clínico</h4>
+            <p class="hint">Para cerrar el ejercicio: dónde aparece, qué notaste, qué eliges.</p>
+            <ol class="grounding-fields">
+                ${GROUNDING_KEYS.map((k, i) => `
+                    <li class="grounding-field">
+                        <label for="${toolKey}-${k}">${questions[i]}</label>
+                        <input type="text" id="${toolKey}-${k}" class="input-field" value="${esc(saved[k] || '')}" autocomplete="off">
+                    </li>
+                `).join('')}
+            </ol>
+        </section>
+    `;
+}
+
+export function attachGrounding(toolKey) {
+    GROUNDING_KEYS.forEach(k => {
+        document.getElementById(`${toolKey}-${k}`)?.addEventListener('input', (e) => {
+            const entry = (state.persistence.grounding[toolKey] ??= { contexto: '', aprendizaje: '', accion: '' });
+            entry[k] = e.target.value;
+            saveState();
+        });
+    });
+}
+
+/**
+ * The header names the process the open tool works on. Lucha under "Defusión"
+ * or Cielo y Clima under "Momento presente" mislabelled what was being done.
+ */
+export function processOf(tools, activeId, fallback) {
+    const id = tools.find(t => t.id === activeId)?.process;
+    return modules.find(m => m.id === id) || fallback;
+}
+
+/**
+ * There is no "save" button on purpose: the session lives in this tab only
+ * and every change is buffered as it happens. A button that said "Sesión
+ * guardada" promised a permanence the app does not have.
+ */
+export function renderModuleHeader(module) {
+    return `
+        <header class="tool-header" style="--module-color: ${module.color};">
+            <button type="button" class="btn-ghost btn-icon" id="btn-back" aria-label="Volver a los procesos">←</button>
+            <i data-lucide="${module.icon}" class="tool-header__icon"></i>
+            <h2 class="tool-title" tabindex="-1">${module.title}</h2>
         </header>
     `;
 }
 
-export function attachHeaderEvents(renderHome, saveState) {
+export function attachHeaderEvents(renderHome) {
     document.getElementById('btn-back')?.addEventListener('click', renderHome);
-    document.getElementById('btn-close-module')?.addEventListener('click', renderHome);
-
-    const saveBtn = document.getElementById('btn-global-save');
-    if (saveBtn) {
-        saveBtn.addEventListener('click', () => {
-            saveState();
-            showToast('Sesión guardada');
-        });
-    }
-
     lucide.createIcons();
 }
 
@@ -120,42 +168,19 @@ export function attachHeaderEvents(renderHome, saveState) {
 export function renderGuideBadge({ trigger, intro, questions, abort }) {
     const id = 'guide-' + Math.random().toString(36).slice(2, 7);
     return `
-        <div class="guide-badge-wrapper" style="margin-bottom: 1rem; position: relative;">
-            <button class="btn-guide-toggle" data-guide-id="${id}"
-                style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem;
-                       color: var(--color-text-secondary); background: transparent;
-                       border: 1px solid var(--glass-border); border-radius: var(--radius-sm);
-                       padding: 0.3rem 0.7rem; cursor: pointer; transition: all 0.2s;">
-                <i data-lucide="compass" style="width: 0.9rem; height: 0.9rem;"></i> Guía clínica
+        <div class="guide">
+            <button type="button" class="btn-guide-toggle" data-guide-id="${id}" aria-expanded="false" aria-controls="${id}">
+                <i data-lucide="compass"></i> Guía clínica
             </button>
-            <div id="${id}" class="guide-panel glass" style="display: none; margin-top: 0.5rem;
-                 padding: 1rem 1.1rem; border-radius: var(--radius-md); border-left: 3px solid var(--color-primary);
-                 background: rgba(0,0,0,0.18); animation: slideUp 0.2s ease; font-size: 0.8rem;">
-
-                <div style="display: grid; gap: 0.65rem;">
-                    <div>
-                        <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px;
-                              color: var(--color-primary); font-weight: 700;">INDICACIÓN CLÍNICA</span>
-                        <p style="margin-top: 0.2rem; color: var(--color-text-secondary);">${trigger}</p>
-                    </div>
-                    <div>
-                        <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px;
-                              color: var(--color-primary); font-weight: 700;">INTRODUCCIÓN SUGERIDA</span>
-                        <p style="margin-top: 0.2rem; font-style: italic; color: var(--color-text-secondary);">"${intro}"</p>
-                    </div>
-                    <div>
-                        <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px;
-                              color: var(--color-primary); font-weight: 700;">PREGUNTAS DE EXPLORACIÓN</span>
-                        <ul style="margin-top: 0.3rem; padding-left: 1rem; display: flex; flex-direction: column; gap: 0.25rem; color: var(--color-text-secondary);">
-                            ${questions.map(q => `<li>${q}</li>`).join('')}
-                        </ul>
-                    </div>
-                    <div>
-                        <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px;
-                              color: #ef4444; font-weight: 700;">CRITERIO DE INTERRUPCIÓN</span>
-                        <p style="margin-top: 0.2rem; color: var(--color-text-secondary);">${abort}</p>
-                    </div>
-                </div>
+            <div id="${id}" class="guide-panel" hidden>
+                <h5>Cuándo usarla</h5>
+                <p>${trigger}</p>
+                <h5>Introducción sugerida</h5>
+                <p class="guide-quote">«${intro}»</p>
+                <h5>Preguntas de exploración</h5>
+                <ul>${questions.map(q => `<li>${q}</li>`).join('')}</ul>
+                <h5 class="guide-abort">Cuándo interrumpir</h5>
+                <p>${abort}</p>
             </div>
         </div>
     `;
@@ -165,16 +190,14 @@ export function renderGuideBadge({ trigger, intro, questions, abort }) {
  * Attaches toggle behavior for all .btn-guide-toggle elements.
  * Call this after rendering guide badges.
  */
-export function attachGuideBadgeEvents() {
+export function attachGuideBadgeEvents(root = document) {
     if (window.lucide) lucide.createIcons();
-    document.querySelectorAll('.btn-guide-toggle').forEach(btn => {
+    root.querySelectorAll('.btn-guide-toggle').forEach(btn => {
         btn.addEventListener('click', () => {
             const panel = document.getElementById(btn.dataset.guideId);
             if (!panel) return;
-            const isOpen = panel.style.display !== 'none';
-            panel.style.display = isOpen ? 'none' : 'block';
-            btn.style.borderColor = isOpen ? 'var(--glass-border)' : 'var(--color-primary)';
-            btn.style.color = isOpen ? 'var(--color-text-secondary)' : 'var(--color-primary)';
+            panel.hidden = !panel.hidden;
+            btn.setAttribute('aria-expanded', String(!panel.hidden));
         });
     });
 }

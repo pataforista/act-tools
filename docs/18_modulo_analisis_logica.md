@@ -94,11 +94,11 @@ El output es **material de trabajo**, no conclusión.
 
 ## 6. Compatibilidad clínica
 
-### 6.1 Matrix Swipe
-- El módulo puede recibir información proveniente de Matrix Swipe.
+### 6.1 Matriz ACT (antes Matrix Swipe)
+- El módulo puede recibir información proveniente de la Matriz ACT.
 - No devuelve resultados comparativos ni direccionales.
 
-### 6.2 DOTS
+### 6.2 Coste de evitar (DOTS)
 - Puede utilizarse tras DOTS para **hacer visible la lógica de la evitación**.
 - No transforma desesperanza en objetivos ni acciones.
 

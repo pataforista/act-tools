@@ -3,14 +3,15 @@
  */
 
 import { state, saveState } from '../core/state.js';
-import { renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, attachEdgeFade } from '../ui/utils.js';
+import { FEAR_LABELS, DARE_LABELS } from '../data/config.js';
+import { renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 export function renderImportaModule(container, module, { renderHome, initialTool } = {}) {
     const tools = [
-        { id: 'diana', title: 'Diana (Target)', icon: 'target' },
-        { id: 'paso', title: 'Paso Mínimo', icon: 'footprints' },
-        { id: 'dare', title: 'FEAR → DARE', icon: 'rocket' }
+        { id: 'diana', title: 'Diana', icon: 'target', process: 'importa', render: renderDianaTool },
+        { id: 'paso', title: 'Paso mínimo', icon: 'footprints', process: 'accion', render: renderPasoTool },
+        { id: 'dare', title: 'FEAR → DARE', icon: 'git-compare', process: 'accion', render: renderDARETool }
     ];
 
     let activeToolId = tools.some(t => t.id === initialTool) ? initialTool : 'diana';
@@ -18,372 +19,268 @@ export function renderImportaModule(container, module, { renderHome, initialTool
     const render = () => {
         container.innerHTML = `
             <div class="module-view animate-slide-up">
-                ${renderModuleHeader(module)}
-                <div class="tool-selector glass-card" style="display: flex; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-md); margin-bottom: 2rem; overflow-x: auto;">
-                    ${tools.map(t => `
-                        <button class="btn-tool ${activeToolId === t.id ? 'active' : ''}" data-id="${t.id}" style="display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; font-size: 0.85rem; padding: 0.5rem 1rem; border-radius: var(--radius-sm); white-space: nowrap;">
-                            <i data-lucide="${t.icon}" style="width: 1rem; height: 1rem;"></i>
-                            <span>${t.title}</span>
-                        </button>
-                    `).join('')}
-                </div>
+                ${renderModuleHeader(processOf(tools, activeToolId, module))}
+                ${renderToolTabs(tools, activeToolId)}
                 <div id="tool-container"></div>
             </div>
         `;
-        attachHeaderEvents(renderHome, saveState);
-        attachEdgeFade(container.querySelector('.tool-selector'));
-        document.querySelectorAll('.btn-tool').forEach(btn => {
-            btn.addEventListener('click', () => { activeToolId = btn.getAttribute('data-id'); render(); });
-        });
-        const toolContainer = document.getElementById('tool-container');
-        if (activeToolId === 'diana') renderDianaTool(toolContainer);
-        else if (activeToolId === 'paso') renderPasoTool(toolContainer);
-        else if (activeToolId === 'dare') renderDARETool(toolContainer);
+        attachHeaderEvents(renderHome);
+        attachToolTabs(container, (id) => { activeToolId = id; render(); });
+        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
+        if (window.lucide) lucide.createIcons();
     };
     render();
 }
 
+// Marks are stored in units of a 320-unit board, whatever its size on screen.
+const DIANA_BOARD = 320;
 const DIANA_RADIUS = 155;
+const DIANA_EDGE = DIANA_RADIUS - 5;
 
-// Turns raw x/y pixels into a plain-language read of the mark, so the
-// exercise says something explicit instead of relying only on "closer to
-// the center looks better".
-function dianaProximityLabel(area) {
-    if (area.x === 0 && area.y === 0) return 'Todavía sin marcar';
-    const dist = Math.sqrt(area.x * area.x + area.y * area.y) / DIANA_RADIUS;
-    if (dist <= 0.33) return 'Compromiso pleno: viviendo cerca de este valor';
-    if (dist <= 0.66) return 'Compromiso parcial: a mitad de camino';
-    return 'Alejado/a de este valor por ahora';
+export function dianaProximityLabel(area) {
+    if (!area.marked) return 'Todavía sin marcar';
+    const dist = Math.hypot(area.x, area.y) / DIANA_RADIUS;
+    if (dist <= 0.33) return 'Mis acciones están cerca de lo que me importa aquí';
+    if (dist <= 0.66) return 'Unas acciones se acercan, otras no';
+    return 'Mis acciones están lejos, por ahora';
 }
 
 function renderDianaTool(container) {
-    let selectedAreaIndex = 0;
+    let selected = 0;
     const areas = state.persistence.diana;
 
-    const internalRender = () => {
-        container.innerHTML = `
-            <div class="tool-content">
-                <div class="intro" style="text-align: center; margin-bottom: 1.5rem;">
-                    <p class="clinical-note">Haz clic en el tablero para situar tu compromiso actual en cada área.</p>
-                    <p style="font-size: 0.72rem; color: var(--color-text-secondary); margin-top: 0.35rem;">Centro = compromiso pleno con ese valor · Borde = alejado/a de él, por ahora.</p>
-                </div>
+    const guide = renderGuideBadge({
+        trigger: 'Estancamiento o sensación de ir en automático. Útil para mirar la distancia entre lo que importa y lo que se ha hecho en las últimas semanas.',
+        intro: 'El centro es vivir como quieres vivir en esta área. ¿Dónde caen tus acciones de las últimas dos semanas?',
+        questions: [
+            'Antes de marcar: en esta área, ¿qué tipo de persona quieres ser?',
+            '¿Qué hiciste hace poco que te llevó a poner la marca ahí?',
+            '¿Qué suele aparecer cuando quieres acercarte al centro?'
+        ],
+        abort: 'La marca se lee como una calificación o aparece autocrítica. No mide a la persona: muestra una dirección.'
+    });
 
-                <div class="diana-target" id="diana-canvas" tabindex="0" role="region" aria-label="Tablero de la Diana de Valores. Haz clic o usa las teclas de flecha para situar el compromiso del área seleccionada." style="width: 320px; height: 320px; margin: 0 auto; border-radius: 50%; position: relative; overflow: hidden; outline-offset: 4px; cursor: crosshair;">
-                    <!-- Target rings: outer edge (100%), middle (66%), inner (33%) -->
-                    <div class="diana-ring" style="width: 310px; height: 310px;"></div>
-                    <div class="diana-ring" style="width: 205px; height: 205px;"></div>
-                    <div class="diana-ring" style="width: 102px; height: 102px; border-style: solid; opacity: 0.5;"></div>
-                    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;">
-                        <div style="width: 1px; height: 100%; background: var(--glass-border); opacity: 0.25;"></div>
-                        <div style="width: 100%; height: 1px; background: var(--glass-border); opacity: 0.25; position: absolute;"></div>
-                    </div>
-
-                    ${areas.map((area, i) => `
-                        <div class="diana-mark" style="position: absolute; left: calc(50% + ${area.x}px); top: calc(50% + ${area.y}px); transform: translate(-50%, -50%); opacity: ${selectedAreaIndex === i ? 1 : 0.4}; scale: ${selectedAreaIndex === i ? 1.2 : 0.8}; background: ${selectedAreaIndex === i ? 'var(--color-primary)' : 'var(--color-text-secondary)'};">
-                            ${i + 1}
-                        </div>
-                    `).join('')}
-                </div>
-
-                <p style="text-align: center; font-size: 0.8rem; color: var(--color-primary); font-weight: 600; margin-top: 1rem; min-height: 1.2em;">
-                    ${esc(areas[selectedAreaIndex].label)}: ${dianaProximityLabel(areas[selectedAreaIndex])}
-                </p>
-
-                <!-- Micro-ajustes accesibles y por teclado -->
-                <div class="diana-fine-controls" style="display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap;">
-                    <button class="btn-ghost" id="btn-diana-center" title="Situar en el centro (compromiso pleno)" style="font-size: 0.72rem; padding: 0.35rem 0.65rem; border: 1px solid var(--glass-border); border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 0.3rem;">
-                        <i data-lucide="target" style="width: 0.8rem; height: 0.8rem;"></i> Al centro
-                    </button>
-                    <button class="btn-ghost" id="btn-diana-in" title="Acercar un paso al centro" style="font-size: 0.72rem; padding: 0.35rem 0.65rem; border: 1px solid var(--glass-border); border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 0.3rem;">
-                        <i data-lucide="minimize-2" style="width: 0.8rem; height: 0.8rem;"></i> Acercar
-                    </button>
-                    <button class="btn-ghost" id="btn-diana-out" title="Alejar un paso del centro" style="font-size: 0.72rem; padding: 0.35rem 0.65rem; border: 1px solid var(--glass-border); border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 0.3rem;">
-                        <i data-lucide="maximize-2" style="width: 0.8rem; height: 0.8rem;"></i> Alejar
-                    </button>
-                    <button class="btn-ghost" id="btn-diana-reset" title="Restablecer área sin marcar" style="font-size: 0.72rem; padding: 0.35rem 0.65rem; border: 1px solid var(--glass-border); border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 0.3rem; color: #ef4444;">
-                        <i data-lucide="rotate-ccw" style="width: 0.8rem; height: 0.8rem;"></i> Desmarcar
-                    </button>
-                </div>
-
-                <div class="area-selector" style="margin-top: 1rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
-                    ${areas.map((area, i) => `
-                        <button class="btn-toggle ${selectedAreaIndex === i ? 'active' : ''}" data-idx="${i}" style="text-align: left; padding: 0.75rem; height: auto; display: flex; flex-direction: column; gap: 0.25rem;">
-                            <span style="font-size: 0.6rem; opacity: 0.7; text-transform: uppercase;">Área ${i + 1}</span>
-                            <span style="font-size: 0.85rem; font-weight: bold;">${esc(area.label)}</span>
-                        </button>
-                    `).join('')}
-                </div>
-            </div>
-        `;
-
-        const target = document.getElementById('diana-canvas');
-        target.addEventListener('click', (e) => {
-            const rect = target.getBoundingClientRect();
-            const x = e.clientX - rect.left - 160;
-            const y = e.clientY - rect.top - 160;
-
-            // Limit to circle
-            const dist = Math.sqrt(x * x + y * y);
-            if (dist < DIANA_RADIUS) {
-                state.persistence.diana[selectedAreaIndex].x = x;
-                state.persistence.diana[selectedAreaIndex].y = y;
-                saveState();
-                internalRender();
-
-                // Pop effect
-                anime({
-                    targets: `.diana-mark:nth-child(${selectedAreaIndex + 5})`,
-                    scale: [1, 1.5, 1.2],
-                    duration: 400,
-                    easing: 'easeOutElastic(1, .6)'
-                });
-            }
-        });
-
-        if (window.lucide) lucide.createIcons();
-
-        // Keyboard arrow navigation on target
-        target.addEventListener('keydown', (e) => {
-            const step = 12;
-            const current = state.persistence.diana[selectedAreaIndex];
-            let newX = current.x;
-            let newY = current.y;
-
-            if (e.key === 'ArrowLeft') { newX -= step; e.preventDefault(); }
-            else if (e.key === 'ArrowRight') { newX += step; e.preventDefault(); }
-            else if (e.key === 'ArrowUp') { newY -= step; e.preventDefault(); }
-            else if (e.key === 'ArrowDown') { newY += step; e.preventDefault(); }
-            else return;
-
-            const dist = Math.sqrt(newX * newX + newY * newY);
-            if (dist < DIANA_RADIUS) {
-                current.x = newX;
-                current.y = newY;
-            } else {
-                const angle = Math.atan2(newY, newX);
-                current.x = Math.round(Math.cos(angle) * (DIANA_RADIUS - 5));
-                current.y = Math.round(Math.sin(angle) * (DIANA_RADIUS - 5));
-            }
-            saveState();
-            internalRender();
-            document.getElementById('diana-canvas')?.focus();
-        });
-
-        // Fine control buttons
-        document.getElementById('btn-diana-center')?.addEventListener('click', () => {
-            state.persistence.diana[selectedAreaIndex].x = 0;
-            state.persistence.diana[selectedAreaIndex].y = 0;
-            saveState();
-            internalRender();
-        });
-
-        document.getElementById('btn-diana-in')?.addEventListener('click', () => {
-            const current = state.persistence.diana[selectedAreaIndex];
-            if (current.x === 0 && current.y === 0) {
-                current.y = 35;
-            } else {
-                current.x = Math.round(current.x * 0.7);
-                current.y = Math.round(current.y * 0.7);
-            }
-            saveState();
-            internalRender();
-        });
-
-        document.getElementById('btn-diana-out')?.addEventListener('click', () => {
-            const current = state.persistence.diana[selectedAreaIndex];
-            if (current.x === 0 && current.y === 0) {
-                current.y = 75;
-            } else {
-                const dist = Math.sqrt(current.x * current.x + current.y * current.y);
-                const newDist = Math.min(dist * 1.35, DIANA_RADIUS - 5);
-                const angle = Math.atan2(current.y, current.x);
-                current.x = Math.round(Math.cos(angle) * newDist);
-                current.y = Math.round(Math.sin(angle) * newDist);
-            }
-            saveState();
-            internalRender();
-        });
-
-        document.getElementById('btn-diana-reset')?.addEventListener('click', () => {
-            state.persistence.diana[selectedAreaIndex].x = 0;
-            state.persistence.diana[selectedAreaIndex].y = 0;
-            saveState();
-            internalRender();
-        });
-
-        container.querySelectorAll('.btn-toggle').forEach(btn => {
-            btn.addEventListener('click', () => {
-                selectedAreaIndex = parseInt(btn.dataset.idx);
-                internalRender();
-            });
-        });
+    const setMark = (x, y) => {
+        const dist = Math.hypot(x, y);
+        const k = dist > DIANA_EDGE ? DIANA_EDGE / dist : 1;
+        Object.assign(areas[selected], { x: Math.round(x * k), y: Math.round(y * k), marked: true });
+        saveState();
+        update();
     };
-    internalRender();
+
+    container.innerHTML = `
+        <div class="tool-content">
+            ${guide}
+            <p class="tool-intro">¿Qué tan cerca están tus acciones recientes de lo que te importa?</p>
+
+            <div class="area-selector" role="group" aria-label="Área de vida">
+                ${areas.map((area, i) => `
+                    <button type="button" class="btn-toggle" data-idx="${i}"><span class="area-num">${i + 1}</span>${esc(area.label)}</button>
+                `).join('')}
+            </div>
+
+            <div class="diana-target" id="diana-canvas" tabindex="0" role="application" aria-describedby="diana-status" aria-label="Diana. Toca el tablero o usa las flechas para situar la marca.">
+                <div class="diana-ring" style="width: 64%;"></div>
+                <div class="diana-ring diana-ring--core" style="width: 32%;"></div>
+                <div id="diana-marks"></div>
+            </div>
+            <div class="diana-legend" aria-hidden="true"><span>Centro: vivo lo que me importa</span><span>Borde: lejos, por ahora</span></div>
+
+            <p class="diana-status" id="diana-status" aria-live="polite"></p>
+
+            <div class="btn-quad">
+                <button type="button" class="btn-ghost btn-small" id="btn-diana-center">Al centro</button>
+                <button type="button" class="btn-ghost btn-small" id="btn-diana-in">Acercar</button>
+                <button type="button" class="btn-ghost btn-small" id="btn-diana-out">Alejar</button>
+                <button type="button" class="btn-ghost btn-small" id="btn-diana-reset">Desmarcar</button>
+            </div>
+        </div>
+    `;
+
+    const board = document.getElementById('diana-canvas');
+    const pct = (v) => `${50 + (v / DIANA_BOARD) * 100}%`;
+
+    function update() {
+        const area = areas[selected];
+        document.getElementById('diana-marks').innerHTML = areas.map((a, i) => (a.marked ? `
+            <div class="diana-mark ${i === selected ? 'active' : ''}" style="left: ${pct(a.x)}; top: ${pct(a.y)};">${i + 1}</div>
+        ` : '')).join('');
+        document.getElementById('diana-status').textContent = `${area.label}: ${dianaProximityLabel(area)}`;
+        container.querySelectorAll('[data-idx]').forEach((b, i) => {
+            b.classList.toggle('active', i === selected);
+            b.setAttribute('aria-pressed', String(i === selected));
+        });
+        ['btn-diana-in', 'btn-diana-out', 'btn-diana-reset'].forEach(id => { document.getElementById(id).disabled = !area.marked; });
+    }
+
+    attachGuideBadgeEvents(container);
+    update();
+
+    board.addEventListener('click', (e) => {
+        const rect = board.getBoundingClientRect();
+        const k = DIANA_BOARD / rect.width;
+        const x = (e.clientX - rect.left - rect.width / 2) * k;
+        const y = (e.clientY - rect.top - rect.height / 2) * k;
+        if (Math.hypot(x, y) <= DIANA_BOARD / 2) setMark(x, y);
+    });
+
+    board.addEventListener('keydown', (e) => {
+        const step = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        setMark(areas[selected].x + step[0], areas[selected].y + step[1]);
+    });
+
+    document.getElementById('btn-diana-center').addEventListener('click', () => setMark(0, 0));
+    document.getElementById('btn-diana-in').addEventListener('click', () => setMark(areas[selected].x * 0.7, areas[selected].y * 0.7));
+    document.getElementById('btn-diana-out').addEventListener('click', () => {
+        const { x, y } = areas[selected];
+        const dist = Math.hypot(x, y);
+        if (dist < 20) setMark(0, 40); // from the centre there is no direction to scale
+        else setMark(x * 1.35, y * 1.35);
+    });
+    document.getElementById('btn-diana-reset').addEventListener('click', () => {
+        Object.assign(areas[selected], { x: 0, y: 0, marked: false });
+        saveState();
+        update();
+        board.focus({ preventScroll: true });
+    });
+    container.querySelectorAll('[data-idx]').forEach(btn => {
+        btn.addEventListener('click', () => { selected = Number(btn.dataset.idx); update(); });
+    });
 }
 
 function renderPasoTool(container) {
-    // Replaces the SMART worksheet: a values-linked micro-commitment with willingness
-    // baked in, instead of five achievement-framed criteria to fill.
-    state.persistence.paso ??= { area: '', accion: '', disposicion: '', cuando: '' };
+    // A values-linked micro-commitment with willingness built in, instead of
+    // achievement-framed criteria to fill.
     const paso = state.persistence.paso;
     const areas = state.persistence.diana;
 
     const guide = renderGuideBadge({
-        trigger: 'El paciente identifica un valor pero no lo traduce en conducta, o plantea metas grandes/abstractas. Útil para pasar de la intención a un paso concreto y posible.',
-        intro: 'No buscamos una gran meta. Buscamos el paso más pequeño que puedas dar en dirección a lo que importa, incluso llevando el malestar contigo.',
+        trigger: 'El paciente identifica un valor pero no lo traduce en conducta, o plantea metas grandes o abstractas.',
+        intro: 'No buscamos una gran meta. Buscamos el paso más pequeño que puedas dar hacia lo que importa, incluso llevando el malestar contigo.',
         questions: [
-            '¿Cuál es el paso más pequeño que sí depende de ti?',
-            '¿Qué malestar estás dispuesto/a a llevar para darlo?',
-            '¿Esto es una dirección, o una meta que tenés que alcanzar?'
+            '¿Es algo que vas a hacer, y no algo que vas a dejar de sentir o de hacer?',
+            '¿Depende de ti, aunque los demás no cambien?',
+            '¿Qué malestar estás dispuesto/a a llevar para darlo?'
         ],
-        abort: 'El paso se vuelve una exigencia de rendimiento o se usa para calmar culpa. Volver a la dirección, no al logro.'
+        abort: 'El paso se vuelve una exigencia de rendimiento o se usa para calmar la culpa. Volver a la dirección, no al logro.'
     });
 
-    const internalRender = () => {
-        container.innerHTML = `
-            <div class="tool-content">
-                ${guide}
-                <div class="intro" style="text-align: center; margin-bottom: 1.25rem;">
-                    <p class="clinical-note">Un paso mínimo, en una dirección valiosa. No es una meta a cumplir: es hacia dónde te mueves.</p>
-                </div>
-
-                <div class="glass" style="padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
-                    <label style="font-size: 0.72rem; color: var(--color-text-secondary);">¿Hacia qué área quieres moverte?</label>
-                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 0.5rem;">
-                        ${areas.map(a => `
-                            <button class="btn-toggle ${paso.area === a.label ? 'active' : ''}" data-area="${esc(a.label).replace(/"/g, '&quot;')}" style="font-size: 0.78rem; padding: 0.6rem; height: auto;">
-                                ${esc(a.label)}
-                            </button>
-                        `).join('')}
+    container.innerHTML = `
+        <div class="tool-content">
+            ${guide}
+            <p class="tool-intro">Un paso pequeño en una dirección que importa.</p>
+            <section class="panel form-panel">
+                <div class="property-group">
+                    <span class="field-label" id="paso-area-label">¿Hacia qué área quieres moverte?</span>
+                    <div class="area-selector" role="group" aria-labelledby="paso-area-label">
+                        ${areas.map(a => `<button type="button" class="btn-toggle" data-field="area" data-value="${esc(a.label)}">${esc(a.label)}</button>`).join('')}
                     </div>
                 </div>
-
-                <div class="glass" style="padding: 1rem; border-radius: var(--radius-md); display: grid; gap: 0.95rem;">
-                    <div>
-                        <label style="font-size: 0.72rem; color: var(--color-text-secondary);">El paso más pequeño posible (próximas 24 h)</label>
-                        <input type="text" id="paso-accion" class="input-underline" value="${esc(paso.accion || '').replace(/"/g, '&quot;')}" placeholder="Hoy voy a...">
-                    </div>
-                    <div>
-                        <label style="font-size: 0.72rem; color: var(--color-text-secondary);">¿Qué malestar estás dispuesto/a a llevar contigo para darlo?</label>
-                        <input type="text" id="paso-disposicion" class="input-underline" value="${esc(paso.disposicion || '').replace(/"/g, '&quot;')}" placeholder="Hago espacio a...">
-                    </div>
-                    <div>
-                        <label style="font-size: 0.72rem; color: var(--color-text-secondary);">¿Cuándo?</label>
-                        <div style="display: flex; gap: 0.5rem; margin-top: 0.4rem;">
-                            ${['Hoy', 'Esta semana'].map(w => `
-                                <button class="btn-toggle ${paso.cuando === w ? 'active' : ''}" data-cuando="${w}" style="flex: 1; font-size: 0.78rem;">${w}</button>
-                            `).join('')}
-                        </div>
+                <div class="property-group">
+                    <label for="paso-accion">El paso más pequeño que depende de ti</label>
+                    <input type="text" id="paso-accion" class="input-field" value="${esc(paso.accion || '')}" placeholder="Voy a…" autocomplete="off">
+                </div>
+                <div class="property-group">
+                    <label for="paso-disposicion">¿Qué malestar estás dispuesto/a a llevar contigo?</label>
+                    <input type="text" id="paso-disposicion" class="input-field" value="${esc(paso.disposicion || '')}" placeholder="Le hago lugar a…" autocomplete="off">
+                </div>
+                <div class="property-group">
+                    <span class="field-label" id="paso-cuando-label">¿Cuándo?</span>
+                    <div class="btn-pair" role="group" aria-labelledby="paso-cuando-label">
+                        ${['Hoy', 'Esta semana'].map(w => `<button type="button" class="btn-toggle" data-field="cuando" data-value="${w}">${w}</button>`).join('')}
                     </div>
                 </div>
-            </div>
-        `;
+            </section>
+        </div>
+    `;
 
-        attachGuideBadgeEvents();
-
-        container.querySelectorAll('[data-area]').forEach(btn => {
-            btn.addEventListener('click', () => { paso.area = btn.dataset.area; saveState(); internalRender(); });
+    attachGuideBadgeEvents(container);
+    const update = () => container.querySelectorAll('[data-field]').forEach(b => {
+        const on = paso[b.dataset.field] === b.dataset.value;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+    });
+    update();
+    container.querySelectorAll('[data-field]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const { field, value } = btn.dataset;
+            paso[field] = paso[field] === value ? '' : value; // tap again to unset
+            saveState();
+            update();
         });
-        container.querySelectorAll('[data-cuando]').forEach(btn => {
-            btn.addEventListener('click', () => { paso.cuando = btn.dataset.cuando; saveState(); internalRender(); });
-        });
-        document.getElementById('paso-accion')?.addEventListener('input', e => { paso.accion = e.target.value; saveState(); });
-        document.getElementById('paso-disposicion')?.addEventListener('input', e => { paso.disposicion = e.target.value; saveState(); });
-    };
-    internalRender();
+    });
+    ['accion', 'disposicion'].forEach(k => {
+        document.getElementById(`paso-${k}`).addEventListener('input', e => { paso[k] = e.target.value; saveState(); });
+    });
 }
 
 function renderDARETool(container) {
-    // Instead of two static worksheets of 8 fields, the patient walks one barrier→move
-    // *pivot* at a time: name the barrier, then turn it toward its direction. The felt
-    // turn (not the cataloguing) is the point. Data model (fear/dare) is unchanged.
-    state.persistence.fear ??= { F: '', E: '', A: '', R: '' };
-    state.persistence.dare ??= { D: '', A: '', R: '', E: '' };
+    // One barrier → direction pivot at a time. The felt turn, not the
+    // cataloguing, is the point.
+    const { fear, dare } = state.persistence;
 
     const pivots = [
-        { fearKey: 'F', fearLabel: 'Fusión', fearQ: '¿Con qué pensamiento te estás enganchando?', dareKey: 'D', dareLabel: 'Defusión', dareQ: '¿Cómo puedes tomar distancia de ese pensamiento?' },
-        { fearKey: 'A', fearLabel: 'Evitación del malestar', fearQ: '¿Qué malestar estás evitando?', dareKey: 'A', dareLabel: 'Aceptación', dareQ: '¿A qué estás dispuesto/a a hacer espacio?' },
-        { fearKey: 'E', fearLabel: 'Expectativas / metas rígidas', fearQ: '¿Qué expectativa o meta rígida se interpone?', dareKey: 'R', dareLabel: 'Dirección realista', dareQ: '¿Qué paso pequeño y posible aparece?' },
-        { fearKey: 'R', fearLabel: 'Alejamiento de los valores', fearQ: '¿De qué valor te aleja esto?', dareKey: 'E', dareLabel: 'Encarnar los valores', dareQ: '¿Qué valor quieres llevar a la acción?' }
+        { fearKey: 'F', fearQ: '¿Con qué pensamiento te estás enganchando?', dareKey: 'D', dareQ: '¿Cómo puedes tomar distancia de ese pensamiento?' },
+        { fearKey: 'E', fearQ: '¿Qué te estás exigiendo que hoy es demasiado grande?', dareKey: 'R', dareQ: '¿Qué versión más pequeña sí es posible?' },
+        { fearKey: 'A', fearQ: '¿Qué malestar estás evitando?', dareKey: 'A', dareQ: '¿A qué estás dispuesto/a a hacerle espacio?' },
+        { fearKey: 'R', fearQ: '¿De qué valor te aleja esto?', dareKey: 'E', dareQ: '¿Qué valor quieres poner en lo que haces?' }
     ];
 
-    let current = 0;
-    const revealed = pivots.map(() => false);
-
     const guide = renderGuideBadge({
-        trigger: 'El paciente está trabado frente a una acción valiosa y aparecen barreras (fusión, evitación, exigencia, desconexión de valores). Útil para pasar de la barrera a la dirección, una por una.',
-        intro: 'No vamos a corregir nada. Frente a cada barrera que aparece, vamos a girar hacia la dirección que eliges. Una barrera, un giro.',
+        trigger: 'El paciente está trabado frente a una acción valiosa y aparecen barreras: fusión, metas excesivas, evitación o desconexión de los valores.',
+        intro: 'No vamos a corregir nada. Frente a cada barrera vamos a girar hacia la dirección que eliges. Una barrera, un giro.',
         questions: [
             '¿Qué barrera está más viva ahora mismo?',
             'Si giras hacia la dirección, ¿qué aparece?',
-            '¿Notas la diferencia entre la barrera y el movimiento que eliges?'
+            '¿Puede quedarse la barrera mientras tú te mueves?'
         ],
-        abort: 'El giro se vuelve un "debería" o autoexigencia. Volver a que es una dirección elegida, no una obligación.'
+        abort: 'El giro se vuelve un «debería» o autoexigencia. Volver a que es una dirección elegida, no una obligación.'
     });
 
-    const internalRender = () => {
-        const p = pivots[current];
-        const isRevealed = revealed[current];
-        const isLast = current === pivots.length - 1;
+    const revealed = pivots.map(p => !!(dare[p.dareKey] || '').trim());
+    let current = 0;
 
+    const internalRender = (focusSel) => {
+        const p = pivots[current];
+        const has = (o, k) => (o[k] || '').trim();
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
-                <div class="intro" style="text-align: center; margin-bottom: 1rem;">
-                    <p class="clinical-note">De la barrera a la dirección. Un giro cada vez.</p>
+                <p class="tool-intro">Empieza por la barrera que esté más viva. No hace falta pasar por todas.</p>
+
+                <div class="btn-quad" role="group" aria-label="Barreras">
+                    ${pivots.map((x, i) => `
+                        <button type="button" class="btn-toggle ${i === current ? 'active' : ''}" data-pivot="${i}" aria-pressed="${i === current}">
+                            ${FEAR_LABELS[x.fearKey]}${has(fear, x.fearKey) || has(dare, x.dareKey) ? ' ·' : ''}
+                        </button>
+                    `).join('')}
                 </div>
 
-                <div style="display: flex; justify-content: center; gap: 0.4rem; margin-bottom: 1.25rem;">
-                    ${pivots.map((_, i) => `<span style="width: 24px; height: 4px; border-radius: 2px; background: ${i === current ? 'var(--color-primary)' : (revealed[i] ? '#10b981' : 'var(--glass-border)')};"></span>`).join('')}
-                </div>
+                <section class="panel pivot pivot--away">
+                    <h4>Barrera: ${FEAR_LABELS[p.fearKey]}</h4>
+                    <label for="pivot-fear">${p.fearQ}</label>
+                    <input type="text" id="pivot-fear" class="input-field" value="${esc(fear[p.fearKey] || '')}" autocomplete="off">
+                </section>
 
-                <div class="glass" style="padding: 1rem; border-radius: var(--radius-md); border-left: 3px solid #ef4444;">
-                    <h4 style="font-size: 0.8rem; color: #ef4444; margin-bottom: 0.6rem;">↩ Barrera · ${p.fearLabel}</h4>
-                    <input type="text" id="pivot-fear" value="${esc(state.persistence.fear[p.fearKey] || '').replace(/"/g, '&quot;')}" placeholder="${p.fearQ}" class="input-underline">
-                </div>
-
-                ${isRevealed ? `
-                <div style="text-align: center; color: var(--color-primary); font-size: 1.4rem; margin: 0.5rem 0;">↓</div>
-                <div class="glass" style="padding: 1rem; border-radius: var(--radius-md); border-left: 3px solid #10b981; animation: slideUp 0.3s ease;">
-                    <h4 style="font-size: 0.8rem; color: #10b981; margin-bottom: 0.6rem;">→ Dirección · ${p.dareLabel}</h4>
-                    <input type="text" id="pivot-dare" value="${esc(state.persistence.dare[p.dareKey] || '').replace(/"/g, '&quot;')}" placeholder="${p.dareQ}" class="input-underline">
-                </div>
-                ` : `
-                <div style="text-align: center; margin-top: 1.25rem;">
-                    <button class="btn-primary" id="btn-pivot-turn">Girar hacia la dirección →</button>
-                </div>
-                `}
-
-                <div style="margin-top: 1.75rem; display: flex; justify-content: center; gap: 1rem;">
-                    <button class="btn-ghost" id="btn-pivot-prev" ${current === 0 ? 'disabled' : ''}>Anterior</button>
-                    <button class="btn-primary" id="btn-pivot-next">${isLast ? 'Terminar' : 'Siguiente giro'}</button>
-                </div>
+                ${revealed[current] ? `
+                    <section class="panel pivot pivot--toward">
+                        <h4>Dirección: ${DARE_LABELS[p.dareKey]}</h4>
+                        <label for="pivot-dare">${p.dareQ}</label>
+                        <input type="text" id="pivot-dare" class="input-field" value="${esc(dare[p.dareKey] || '')}" autocomplete="off">
+                    </section>
+                ` : '<button type="button" class="btn-primary btn-block" id="btn-pivot-turn">Girar hacia la dirección</button>'}
             </div>
         `;
+        attachGuideBadgeEvents(container);
+        if (focusSel) container.querySelector(focusSel)?.focus({ preventScroll: true });
 
-        attachGuideBadgeEvents();
-
-        document.getElementById('pivot-fear')?.addEventListener('input', (e) => {
-            state.persistence.fear[p.fearKey] = e.target.value;
-            saveState();
-        });
-        document.getElementById('pivot-dare')?.addEventListener('input', (e) => {
-            state.persistence.dare[p.dareKey] = e.target.value;
-            saveState();
-        });
-
-        document.getElementById('btn-pivot-turn')?.addEventListener('click', () => {
-            revealed[current] = true;
-            internalRender();
-            document.getElementById('pivot-dare')?.focus();
-        });
-        document.getElementById('btn-pivot-next')?.addEventListener('click', () => {
-            current = (current + 1) % pivots.length;
-            internalRender();
-        });
-        document.getElementById('btn-pivot-prev')?.addEventListener('click', () => {
-            if (current > 0) current--;
-            internalRender();
+        document.getElementById('pivot-fear').addEventListener('input', (e) => { fear[p.fearKey] = e.target.value; saveState(); });
+        document.getElementById('pivot-dare')?.addEventListener('input', (e) => { dare[p.dareKey] = e.target.value; saveState(); });
+        document.getElementById('btn-pivot-turn')?.addEventListener('click', () => { revealed[current] = true; internalRender('#pivot-dare'); });
+        container.querySelectorAll('[data-pivot]').forEach(btn => {
+            btn.addEventListener('click', () => { current = Number(btn.dataset.pivot); internalRender(`[data-pivot="${current}"]`); });
         });
     };
     internalRender();

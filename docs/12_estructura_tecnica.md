@@ -1,16 +1,17 @@
 # ESTRUCTURA TÉCNICA MÍNIMA  
-**Versión 1.0**
+**Versión 1.1** · ver `22_enmienda_v1.1.md`
 
 ---
 
-/public  
 /index.html  
-
-/src  
 /app.js  
-/modules/  
-/components/  
-
+/core/ — estado, exportación, audio, animación  
+/data/ — nombres y configuración  
+/modules/ — una pantalla por archivo  
+/ui/ — piezas compartidas  
+/styles/main.css  
+/vendor/ — librerías incluidas en la app  
+/tests/ — `npm test`  
 /service-worker.js  
 
 ---

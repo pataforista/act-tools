@@ -1,6 +1,6 @@
 # Módulo 2 · Estar Presente
 ## Especificación Funcional
-Versión 1.0
+Versión 1.1 (ver docs/22_enmienda_v1.1.md)
 
 Archivo: 10_modulo_estar_presente_funcional.md  
 Nivel: C · Especificación funcional por módulo  
@@ -49,11 +49,13 @@ Inputs permitidos:
 - Señales sensoriales actuales.
 - Elementos del entorno inmediato.
 - Fenómenos observables en el momento presente.
+- Respiración como lugar donde notar, tal como está (STOP).
 - Decisión explícita del clínico de iniciar o detener.
 
 Inputs prohibidos:
 - Ritmo respiratorio dirigido.
 - Conteo respiratorio.
+- Pedir que la respiración sea lenta, profunda o distinta.
 - Indicadores fisiológicos.
 - Escalas subjetivas.
 - Objetivos temporales.
@@ -80,7 +82,8 @@ Riesgos:
 - Repetición para reducir activación.
 
 Salvaguardas:
-- Ausencia total de instrucciones respiratorias.
+- Ausencia de ritmo, conteo o corrección de la respiración. Invitar a notarla no es dirigirla.
+- El ritmo guiado existe solo en SOS, fuera de este módulo (`docs/23_herramientas_transversales.md`).
 - Abortabilidad permanente.
 - Copy descriptivo.
 

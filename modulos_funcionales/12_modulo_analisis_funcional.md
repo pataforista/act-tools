@@ -1,6 +1,6 @@
 # Módulo 4 · Análisis
 ## Especificación Funcional
-Versión 1.0
+Versión 1.1 (ver docs/22_enmienda_v1.1.md)
 
 Archivo: 12_modulo_analisis_funcional.md  
 Nivel: C · Especificación funcional por módulo  
@@ -48,7 +48,7 @@ No existen estados de insight ni comprensión lograda.
 Inputs permitidos:
 - Conducta observable.
 - Contexto inmediato.
-- Consecuencia inmediata percibida.
+- Consecuencia percibida, a corto y a largo plazo.
 - Señalamiento descriptivo de evitación o aproximación.
 
 Inputs prohibidos:
@@ -56,6 +56,17 @@ Inputs prohibidos:
 - Explicaciones causales.
 - Escalas de frecuencia o impacto.
 - Comparaciones temporales.
+
+---
+
+### Matriz ACT
+- Arriba, conducta que otros podrían ver. Abajo, experiencia que solo nota la persona.
+- Izquierda, alejarse **del malestar**. Derecha, acercarse a quién y qué importa.
+- Cada elemento lo coloca y lo mueve la persona. La app no sugiere cuadrante.
+
+### Coste de evitar
+- Qué da a corto plazo y qué cuesta a largo plazo, según la experiencia de la persona.
+- El recuerdo del coste es descriptivo: no se comparan sesiones ni se cuantifica.
 
 ---
 
