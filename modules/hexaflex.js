@@ -9,18 +9,18 @@ import { animateHexaflexEntrance } from '../core/animations.js';
 // of them — it is how the clinician decides which one to work on — so it sits
 // below the diagram as a tool of its own.
 const PROCESSES = [
-    { id: 'presente', title: 'Presente', name: 'Presente: contacto con el momento presente', icon: 'wind', color: 'var(--hex-presente)', angle: -90 },
-    { id: 'importa', title: 'Valores', name: 'Valores', icon: 'target', color: 'var(--hex-valores)', angle: -30 },
-    { id: 'accion', title: 'Acción', name: 'Acción comprometida', icon: 'check-circle', color: 'var(--hex-accion)', angle: 30 },
-    { id: 'yo', title: 'Yo observador', name: 'Yo observador (yo como contexto)', icon: 'eye', color: 'var(--hex-yo)', angle: 90 },
-    { id: 'defusion', title: 'Defusión', name: 'Defusión cognitiva', icon: 'message-circle', color: 'var(--hex-abrirse)', angle: 150 },
-    { id: 'aceptacion', title: 'Aceptación', name: 'Aceptación', icon: 'lock-open', color: 'var(--hex-aceptacion)', angle: 210 }
+    { id: 'presente', title: 'Presente', plain: 'Estar aquí', icon: 'wind', color: 'var(--hex-presente)', angle: -90 },
+    { id: 'importa', title: 'Valores', plain: 'Lo que importa', icon: 'target', color: 'var(--hex-valores)', angle: -30 },
+    { id: 'accion', title: 'Acción', plain: 'Dar un paso', icon: 'check-circle', color: 'var(--hex-accion)', angle: 30 },
+    { id: 'yo', title: 'Yo observador', plain: 'Quien observa', icon: 'eye', color: 'var(--hex-yo)', angle: 90 },
+    { id: 'defusion', title: 'Defusión', plain: 'Tomar distancia', icon: 'message-circle', color: 'var(--hex-abrirse)', angle: 150 },
+    { id: 'aceptacion', title: 'Aceptación', plain: 'Hacer lugar', icon: 'lock-open', color: 'var(--hex-aceptacion)', angle: 210 }
 ];
 
 const PILLARS = [
-    { label: 'Abrirse', color: 'var(--hex-abrirse)', points: ['aceptacion', 'defusion'], labelAt: [83, 200] },
+    { label: 'Abrirse', color: 'var(--hex-abrirse)', points: ['aceptacion', 'defusion'], labelAt: [83, 214] },
     { label: 'Estar presente', color: 'var(--hex-presente)', points: ['presente', 'yo'], labelAt: [200, 128] },
-    { label: 'Hacer lo que importa', color: 'var(--hex-valores)', points: ['importa', 'accion'], labelAt: [317, 200] }
+    { label: 'Hacer lo que importa', color: 'var(--hex-valores)', points: ['importa', 'accion'], labelAt: [317, 209] }
 ];
 
 const C = 200, RADIUS = 135;
@@ -39,7 +39,7 @@ export function renderHexaflexModule(container, deps) {
     }).join('');
     const pillarLabels = () => PILLARS.map(p => {
         const words = p.label === 'Hacer lo que importa' ? ['Hacer lo', 'que importa'] : [p.label];
-        return `<text class="pillar-label" text-anchor="middle">${words.map((w, i) => `<tspan x="${p.labelAt[0]}" y="${p.labelAt[1] + i * 15}">${w}</tspan>`).join('')}</text>`;
+        return `<text class="pillar-label" text-anchor="middle">${words.map((w, i) => `<tspan x="${p.labelAt[0]}" y="${p.labelAt[1] + i * 13}">${w}</tspan>`).join('')}</text>`;
     }).join('');
 
     container.innerHTML = `
@@ -53,7 +53,7 @@ export function renderHexaflexModule(container, deps) {
 
             <section class="panel home-card">
             <div class="home-head">
-                <h2 id="main-heading" tabindex="-1">Elige un proceso</h2>
+                <h2 id="main-heading" tabindex="-1">¿Por dónde empezamos?</h2>
                 <div class="view-switch" role="group" aria-label="Vista del modelo">
                     <button type="button" class="btn-toggle ${isTriflex ? '' : 'active'}" id="toggle-hex" aria-pressed="${!isTriflex}">Hexaflex</button>
                     <button type="button" class="btn-toggle ${isTriflex ? 'active' : ''}" id="toggle-tri" aria-pressed="${isTriflex}">Triflex</button>
@@ -74,15 +74,15 @@ export function renderHexaflexModule(container, deps) {
 
                     ${PROCESSES.map(p => {
         const c = at(p.angle);
-        const labelY = p.angle === -90 ? c.y - 34 : c.y + 44;
+        const labelY = p.angle === -90 ? c.y - 47 : c.y + 43;
         return `
-                        <g class="hex-vertex animate-entrance" data-target="${p.id}" role="button" aria-label="${p.name}" tabindex="0" style="color: ${p.color};">
-                            <rect x="${c.x - 52}" y="${Math.min(c.y - 30, labelY - 14)}" width="104" height="${p.angle === -90 ? 82 : 82}" rx="14" class="hex-hit" />
+                        <g class="hex-vertex animate-entrance" data-target="${p.id}" role="button" aria-label="${p.plain} ${p.title}" tabindex="0" style="color: ${p.color};">
+                            <rect x="${c.x - 52}" y="${Math.min(c.y - 30, labelY - 14)}" width="104" height="92" rx="14" class="hex-hit" />
                             <circle cx="${c.x}" cy="${c.y}" r="26" class="hex-node" stroke="currentColor" stroke-width="2" />
                             <foreignObject x="${c.x - 12}" y="${c.y - 12}" width="24" height="24">
                                 <div class="hex-icon"><i data-lucide="${p.icon}"></i></div>
                             </foreignObject>
-                            <text x="${c.x}" y="${labelY}" class="hex-label">${p.title}</text>
+                            <text x="${c.x}" y="${labelY}" class="hex-label">${p.plain} <tspan x="${c.x}" dy="14" class="hex-term">${p.title}</tspan></text>
                         </g>
                     `;
     }).join('')}
@@ -93,10 +93,10 @@ export function renderHexaflexModule(container, deps) {
 
             <div class="home-tools">
                 <button type="button" class="home-tool" data-target="analisis" style="--module-color: var(--hex-analisis);">
-                    <i data-lucide="search"></i><span><strong>Análisis funcional</strong><small>Matriz y coste de evitar</small></span>
+                    <i data-lucide="search"></i><span><strong>Entender qué pasa</strong><small>Análisis funcional: matriz y costo de evitar</small></span>
                 </button>
                 <button type="button" class="home-tool" data-target="estres" id="btn-open-estres" style="--module-color: var(--hex-accion);">
-                    <i data-lucide="cup-soda"></i><span><strong>Vaso de estrés</strong><small>La carga y qué hago con ella</small></span>
+                    <i data-lucide="cup-soda"></i><span><strong>Vaso de estrés</strong><small>Lo que llevo encima y qué hago con ello</small></span>
                 </button>
                 <button type="button" class="home-tool" data-target="resumen" id="btn-session-summary" style="--module-color: var(--color-primary);">
                     <i data-lucide="clipboard-list"></i><span><strong>Resumen de sesión</strong><small>Revisar, imprimir o exportar</small></span>

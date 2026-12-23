@@ -86,7 +86,7 @@ function renderVisualizadorPensamientosTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'Rumiación activa o fusión con una narrativa («soy un fracaso», «nada mejora»). El paciente habla desde sus pensamientos, no sobre ellos.',
-        intro: 'Vamos a poner esos pensamientos afuera y a verlos como objetos. No para que se vayan, sino para observarlos.',
+        intro: 'A veces un pensamiento se pega tanto que parece la realidad. Vamos a escribirlo y a ponerlo aquí enfrente, como quien mira un objeto. Puedes moverlo y cambiarle la forma. No es para que se vaya: es para verlo desde otro lugar.',
         questions: [
             '¿Qué notas al verlo escrito ahí afuera?',
             '¿Es algo que eres, o algo que tu mente dice?',
@@ -136,7 +136,7 @@ function renderVisualizadorPensamientosTool(container) {
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
-                <p class="tool-intro">Pon el pensamiento afuera para verlo. No es para que se vaya.</p>
+                <p class="tool-intro">Escribe un pensamiento y míralo ahí enfrente. No es para que se vaya.</p>
 
                 <div class="input-row">
                     <label for="thought-input" class="sr-only">Pensamiento</label>
@@ -172,7 +172,7 @@ function renderVisualizadorPensamientosTool(container) {
                     </div>
                     ${styleControls(sel.color || selectedColor, sel.size || selectedSize, sel.fontFamily || selectedFont)}
                     <div class="property-grid">
-                        ${slider('prop-blur', 'Nitidez → lejanía', 0, 3, 0.5, sel.blur || 0)}
+                        ${slider('prop-blur', 'Cerca → lejos', 0, 3, 0.5, sel.blur || 0)}
                         ${slider('prop-opacity', 'Tenue → intenso', 0.45, 1, 0.05, sel.opacity ?? 1)}
                         ${slider('prop-spacing', 'Espacio entre letras', 0, 20, 1, sel.spacing || 0)}
                         ${slider('prop-rotateX', 'Ángulo desde el que lo ves', -60, 60, 1, sel.rotateX || 0)}
@@ -193,8 +193,8 @@ function renderVisualizadorPensamientosTool(container) {
                 `}
 
                 ${renderGrounding('visualizador', [
-                    '¿Dónde te enganchaste con este pensamiento?',
-                    '¿Qué notaste al verlo como pensamiento?',
+                    '¿En qué momentos te atrapa este pensamiento?',
+                    '¿Qué notaste al verlo escrito ahí?',
                     'Con este pensamiento presente, ¿qué eliges hacer?'
                 ])}
             </div>
@@ -353,11 +353,11 @@ function renderHojasAguaTool(container) {
     const still = prefersReducedMotion();
     const guide = renderGuideBadge({
         trigger: 'El paciente se queda atrapado en un pensamiento repetitivo o discute con él. Útil cuando hay fusión activa y el paciente «cree» el pensamiento.',
-        intro: 'Imagina que estás sentado junto a un arroyo. Cada pensamiento que aparezca lo pones en una hoja y lo ves pasar. No para que se vaya: algunas hojas vuelven.',
+        intro: 'Imagina que estás a la orilla de un arroyo. Cada pensamiento que aparezca lo pones en una hoja y lo ves pasar. No es para que se vaya: las hojas vuelven. Tú solo miras desde la orilla.',
         questions: [
             '¿Qué notas al ver pasar el pensamiento en lugar de agarrarlo?',
             '¿Volvió la hoja? ¿Qué hiciste cuando volvió?',
-            '¿Quién está sentado en la orilla mirando las hojas?'
+            'Las hojas pasan y tú sigues en la orilla. ¿Cómo es mirar desde ahí?'
         ],
         abort: 'El paciente agrega pensamientos esperando que desaparezcan. Es control encubierto: pausar y explorarlo hablando.'
     });
@@ -455,7 +455,7 @@ function renderRadioDoomGloomTool(container) {
         },
         {
             label: '«Mi mente me está diciendo que...»',
-            hint: 'Le devuelve la voz a la mente, no a un hecho.',
+            hint: 'Recuerda que lo dice la mente; no por eso es un hecho.',
             apply: (t) => `Mi mente me está diciendo que ${lowerFirst(t)}`
         },
         {
@@ -465,7 +465,7 @@ function renderRadioDoomGloomTool(container) {
         },
         {
             label: '«Ahí está esa historia otra vez...»',
-            hint: 'Lo nombra como un relato conocido, no como una novedad urgente.',
+            hint: 'Es una historia que ya conoces, no una noticia urgente.',
             apply: (t) => `Ahí está esa historia otra vez: "${t}"`
         },
         {
@@ -477,7 +477,7 @@ function renderRadioDoomGloomTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'Pensamientos catastrofistas o crítica interna muy intensa. El paciente habla sobre sí mismo con juicios absolutos ("soy un fracaso", "todo va a salir mal").',
-        intro: 'Vamos a poner ese pensamiento en una emisora de radio. Una voz que transmite, no una verdad. ¿Cuál sería el nombre de esa emisora?',
+        intro: 'La mente es como una radio que habla todo el día, y a veces pone un programa muy duro contigo. Vamos a escribir qué dice ahora y a escucharlo como una voz que transmite, no como una orden. ¿Cómo se llamaría esa emisora?',
         questions: [
             '¿Puedes escuchar la voz sin creerle del todo?',
             '¿Qué notas si lo dices como «mi mente dice que…»?',
@@ -487,8 +487,8 @@ function renderRadioDoomGloomTool(container) {
     });
 
     const attentionNote = () => (volume < 40
-        ? 'La emisora sigue al aire, con más estática. Mandarla callar también es atenderla.'
-        : 'La emisora suena de fondo o en primer plano. El mensaje es el mismo.');
+        ? 'La radio sigue encendida, con más ruido. Pelear para callarla también es ponerle atención.'
+        : 'Puede sonar fuerte o de fondo. Dice lo mismo.');
 
     const internalRender = () => {
         const currentStation = stations[Math.floor((tuning / 101) * stations.length)];
@@ -514,7 +514,7 @@ function renderRadioDoomGloomTool(container) {
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
-                <p class="tool-intro">Una voz que transmite. No hace falta apagarla ni obedecerla.</p>
+                <p class="tool-intro">La mente a veces suena como una radio. No hace falta apagarla ni obedecerla.</p>
 
                 <div class="radio-interface scene" style="--station: ${currentStation.color};">
                     <div class="radio-screen">
@@ -529,7 +529,7 @@ function renderRadioDoomGloomTool(container) {
                         <input type="text" id="radio-input" class="input-field" value="${esc(broadcast)}" autocomplete="off">
                     </div>
                     <div class="property-group">
-                        <label for="radio-volume">Atención que le das</label>
+                        <label for="radio-volume">Cuánta atención le das</label>
                         <input type="range" id="radio-volume" min="0" max="100" value="${volume}" class="slider-act">
                         <p class="hint" id="radio-attention-note">${attentionNote()}</p>
                     </div>
@@ -540,8 +540,8 @@ function renderRadioDoomGloomTool(container) {
                 </div>
 
                 <section class="panel">
-                    <h3 class="panel-title">Defusión lingüística</h3>
-                    <p class="hint">Elige una técnica y edita el resultado como quieras.</p>
+                    <h3 class="panel-title">Decirlo de otra manera</h3>
+                    <p class="hint">Escribe arriba lo que dice la voz y elige una forma de decirlo. Luego puedes cambiarla.</p>
                     <div class="defusion-list" id="defusion-buttons">
                         ${defusionTechniques.map((d, i) => `
                             <button type="button" class="btn-defusion" data-idx="${i}">
@@ -555,7 +555,7 @@ function renderRadioDoomGloomTool(container) {
                         <textarea id="defused-result" class="input-field" rows="3">${esc(defusedText)}</textarea>
                     </div>
                     <div class="btn-pair">
-                        <button type="button" id="btn-defused-broadcast" class="btn-ghost btn-small"><i data-lucide="radio"></i>Usar como emisión</button>
+                        <button type="button" id="btn-defused-broadcast" class="btn-ghost btn-small"><i data-lucide="radio"></i>Ponerlo en la radio</button>
                         <button type="button" id="btn-defused-save" class="btn-ghost btn-small"><i data-lucide="bookmark"></i>Guardar frase</button>
                     </div>
                 </section>
@@ -580,7 +580,7 @@ function renderRadioDoomGloomTool(container) {
                         ${snippets.length
                 ? snippets.map((snippet, index) => `
                             <div class="row-item">
-                                <button type="button" class="btn-use-snippet" data-index="${index}" title="Usar como emisión">${esc(snippet)}</button>
+                                <button type="button" class="btn-use-snippet" data-index="${index}" title="Ponerlo en la radio">${esc(snippet)}</button>
                                 <button type="button" class="item-remove-btn btn-delete-snippet" data-index="${index}" aria-label="Quitar frase">×</button>
                             </div>
                         `).join('')
@@ -590,7 +590,7 @@ function renderRadioDoomGloomTool(container) {
 
                 ${renderGrounding('radio', [
                     '¿En qué situación aparece esta emisora?',
-                    '¿Qué notaste al escucharla como voz de la mente?',
+                    '¿Qué notaste al escucharla como una radio?',
                     'Con la emisora encendida, ¿qué eliges hacer?'
                 ])}
             </div>
@@ -741,7 +741,7 @@ function renderInterruptorLuchaTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'El paciente describe resistencia activa a sentir, tensión corporal, o dice que «no quiere sentir esto». Útil para hacer visible la lucha que ya está ocurriendo.',
-        intro: 'Quiero mostrarte algo. Con lo que estás sintiendo ahora, ¿estás peleando, o lo estás dejando estar?',
+        intro: 'Imagina que jalas una cuerda contra un monstruo, y el monstruo es lo que sientes. Jalar cansa. Si sueltas la cuerda, el monstruo sigue ahí, pero tus manos quedan libres. Con lo que sientes ahora, ¿estás jalando o la soltaste?',
         questions: [
             '¿Dónde notas la pelea en el cuerpo?',
             'Al dejarla estar, ¿la emoción se fue, o sigue ahí?',
@@ -751,7 +751,7 @@ function renderInterruptorLuchaTool(container) {
     });
 
     const copy = {
-        lucha: { title: 'Lucha encendida', text: 'La emoción está, y además está el esfuerzo de pelear con ella.', note: '¿Qué te está pidiendo esta pelea?' },
+        lucha: { title: 'Lucha encendida', text: 'La emoción está, y además está el esfuerzo de pelear con ella.', note: '¿En qué notas que estás peleando?' },
         disposicion: { title: 'Lucha apagada', text: 'La emoción sigue aquí. Por un momento no peleas con ella.', note: '¿Qué notas ahora en el cuerpo?' }
     };
 
@@ -759,10 +759,10 @@ function renderInterruptorLuchaTool(container) {
         <div class="tool-content">
             ${guide}
             <section class="panel lucha" id="lucha-panel">
-                <p class="tool-intro" id="lucha-question">Con lo que sientes ahora, ¿qué estás haciendo?</p>
+                <p class="tool-intro" id="lucha-question">Piensa en algo difícil que sientes ahora. ¿Qué haces con eso?</p>
                 <div class="btn-pair" role="group" aria-labelledby="lucha-question">
-                    <button type="button" class="btn-choice" data-stance="lucha" aria-pressed="false"><i data-lucide="zap"></i>Peleando con ello</button>
-                    <button type="button" class="btn-choice" data-stance="disposicion" aria-pressed="false"><i data-lucide="waves"></i>Dejándolo estar</button>
+                    <button type="button" class="btn-choice" data-stance="lucha" aria-pressed="false"><i data-lucide="zap"></i>Peleo con eso</button>
+                    <button type="button" class="btn-choice" data-stance="disposicion" aria-pressed="false"><i data-lucide="waves"></i>Lo dejo estar</button>
                 </div>
                 <div id="lucha-body" hidden>
                     ${tugScene()}

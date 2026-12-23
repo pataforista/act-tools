@@ -35,7 +35,7 @@ export function renderSOSModule(container, { navigateToHome }) {
                     <i data-lucide="anchor" class="tool-header__icon"></i>
                     <h2 class="tool-title">SOS · Anclaje</h2>
                 </header>
-                <p class="hint sos-note">Para sostener el contacto en sesión. No evalúa riesgo ni sustituye el protocolo de crisis del clínico.</p>
+                <p class="hint sos-note">Para seguir aquí cuando algo se siente demasiado fuerte. No evalúa riesgo ni sustituye el protocolo de crisis del clínico.</p>
                 ${renderToolTabs(tools, activeTool)}
                 <div id="sos-tool-container"></div>
             </div>
@@ -55,7 +55,7 @@ export function renderSOSModule(container, { navigateToHome }) {
             <div class="tool-content">
                 ${renderGuideBadge({
                     trigger: 'Activación muy alta que impide seguir la conversación.',
-                    intro: 'La emoción puede quedarse. Vamos a darle a tu atención un lugar donde apoyarse mientras está aquí.',
+                    intro: 'Lo que sientes puede quedarse. Mientras está aquí, vamos a poner la atención en el aire: cuando el círculo crece, inhalas; cuando se hace pequeño, exhalas. Si te incomoda, lo soltamos.',
                     questions: [
                         '¿Qué emoción está aquí mientras respiras?',
                         '¿Dónde notas el aire?',
@@ -63,7 +63,7 @@ export function renderSOSModule(container, { navigateToHome }) {
                     ],
                     abort: 'Mareo, hormigueo o más angustia al seguir el ritmo; o el paciente respira para que la emoción se vaya. Soltar el conteo y pasar a 5-4-3-2-1 o a la conversación.'
                 })}
-                <p class="tool-intro">Un ritmo donde apoyar la atención. La emoción puede seguir aquí.</p>
+                <p class="tool-intro">Sigue el círculo con tu respiración. Lo que sientes puede seguir aquí.</p>
                 <div class="breath-stage">
                     <div class="breath-guide" id="sos-breathing-circle"></div>
                     <div class="breath-phase" id="phase-text"></div>

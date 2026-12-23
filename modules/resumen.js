@@ -12,17 +12,17 @@ import { escapeHTML as esc } from '../core/security.js';
 const GROUNDING_TOOLS = [
     { key: 'visualizador', label: 'Visualizador de Pensamientos' },
     { key: 'hojas', label: 'Hojas en el Arroyo' },
-    { key: 'radio', label: 'Radio Doom & Gloom' },
+    { key: 'radio', label: 'Radio de la mente' },
     { key: 'lucha', label: 'Interruptor de la Lucha' },
     { key: 'cielo', label: 'Cielo y Clima' }
 ];
 
-const PASO_LABELS = { area: 'Área de valor', accion: 'Paso mínimo', disposicion: 'Disposición', cuando: 'Cuándo' };
+const PASO_LABELS = { area: 'Parte de su vida', accion: 'Paso mínimo', disposicion: 'Lo que puede incomodar', cuando: 'Cuándo' };
 // Legacy labels kept so archived sessions still render.
 const SMART_LABELS = { S: 'Específica', M: 'Medible', A: 'Alcanzable', R: 'Relevante', T: 'Tiempo' };
 const DOTS_LABELS = { D: 'Distracción', O: 'Otros', T: 'Pensamiento', S: 'Sustancias' };
 const MATRIX_LABELS = Object.fromEntries(Object.entries(MATRIX_QUADRANTS).map(([id, q]) => [id, q.label]));
-const GROUNDING_FIELD_LABELS = { contexto: 'Contexto', aprendizaje: 'Aprendizaje', accion: 'Acción' };
+const GROUNDING_FIELD_LABELS = { contexto: 'Cuándo aparece', aprendizaje: 'Qué notó', accion: 'Qué elige hacer' };
 
 function groundingFilledCount(entry) {
     if (!entry) return 0;
@@ -109,7 +109,7 @@ function renderGroundingSection(p) {
     if (!blocks.length) return '';
     return `
         <section class="panel">
-            <h3 class="panel-title">Aterrizaje clínico</h3>
+            <h3 class="panel-title">Cierre de los ejercicios</h3>
             ${blocks.join('')}
         </section>
     `;
@@ -133,7 +133,7 @@ function renderSummarySections(p) {
     sections.push(listSection('Pensamientos Externalizados',
         (p.thoughts || []).map(thoughtText).map(esc).filter(Boolean)));
 
-    sections.push(listSection('Radio Doom & Gloom', radioLines(p).map(([l, t]) => `<strong>${l}:</strong> ${esc(t)}`)));
+    sections.push(listSection('Radio de la mente', radioLines(p).map(([l, t]) => `<strong>${l}:</strong> ${esc(t)}`)));
 
     sections.push(listSection('Clima Observado',
         (p.weather || []).map(w => esc(w.text ?? w)).filter(Boolean)));
@@ -160,7 +160,7 @@ function renderSummarySections(p) {
     if (fearItems.length || dareItems.length) {
         sections.push(`
             <section class="panel">
-                <h3 class="panel-title">Barreras y Dirección · FEAR → DARE</h3>
+                <h3 class="panel-title">Lo que frena y hacia dónde · FEAR → DARE</h3>
                 ${fearItems.length ? `<p class="dir-label dir-label--away">Barreras (FEAR)</p><ul class="plain-list">${fearItems.map(i => `<li>${i}</li>`).join('')}</ul>` : ''}
                 ${dareItems.length ? `<p class="dir-label dir-label--toward">Dirección (DARE)</p><ul class="plain-list">${dareItems.map(i => `<li>${i}</li>`).join('')}</ul>` : ''}
             </section>
@@ -179,10 +179,10 @@ function renderSummarySections(p) {
         const evitItems = p.evitacion.map(e => {
             const detail = [];
             if ((e.alivio || '').trim()) detail.push(`alivio: ${esc(e.alivio)}`);
-            if ((e.costo || '').trim()) detail.push(`coste: ${esc(e.costo)}`);
+            if ((e.costo || '').trim()) detail.push(`costo: ${esc(e.costo)}`);
             return `<strong>${esc((e.tipo || '').trim() || 'Evitación')}</strong>${detail.length ? ' — ' + detail.join(' · ') : ''}`;
         });
-        sections.push(listSection('Análisis · Coste de la evitación', evitItems));
+        sections.push(listSection('Análisis · Costo de evitar', evitItems));
     } else if (p.dots) {
         const dotsItems = Object.entries(p.dots).filter(([, v]) => (v || '').trim()).map(([k, v]) => `<strong>${DOTS_LABELS[k] || k}:</strong> ${esc(v)}`);
         sections.push(listSection('Análisis · DOTS (evitación)', dotsItems));
@@ -224,7 +224,7 @@ function buildSummaryText(p) {
     const g = p.grounding || {};
     const grounded = GROUNDING_TOOLS.filter(t => groundingFilledCount(g[t.key]) > 0);
     if (grounded.length) {
-        lines.push('ATERRIZAJE CLÍNICO');
+        lines.push('CIERRE DE LOS EJERCICIOS');
         grounded.forEach(t => {
             lines.push(`  ${t.label}:`);
             ['contexto', 'aprendizaje', 'accion'].forEach(k => {
@@ -238,7 +238,7 @@ function buildSummaryText(p) {
     if (thoughts.length) { lines.push('PENSAMIENTOS EXTERNALIZADOS', ...thoughts.map(t => `  - ${t}`), ''); }
 
     const radio = radioLines(p);
-    if (radio.length) { lines.push('RADIO DOOM & GLOOM', ...radio.map(([l, t]) => `  - ${l}: ${t}`), ''); }
+    if (radio.length) { lines.push('RADIO DE LA MENTE', ...radio.map(([l, t]) => `  - ${l}: ${t}`), ''); }
 
     const weather = (p.weather || []).map(w => w.text ?? w).filter(Boolean);
     if (weather.length) { lines.push('CLIMA OBSERVADO', ...weather.map(t => `  - ${t}`), ''); }
@@ -270,11 +270,11 @@ function buildSummaryText(p) {
     }
 
     if (Array.isArray(p.evitacion) && p.evitacion.length) {
-        lines.push('ANÁLISIS · COSTE DE LA EVITACIÓN');
+        lines.push('ANÁLISIS · COSTO DE EVITAR');
         p.evitacion.forEach(e => {
             lines.push(`  - ${(e.tipo || '').trim() || 'Evitación'}`);
-            if ((e.alivio || '').trim()) lines.push(`      alivio corto: ${e.alivio}`);
-            if ((e.costo || '').trim()) lines.push(`      coste largo: ${e.costo}`);
+            if ((e.alivio || '').trim()) lines.push(`      alivio en el momento: ${e.alivio}`);
+            if ((e.costo || '').trim()) lines.push(`      costo con el tiempo: ${e.costo}`);
         });
         lines.push('');
     } else if (p.dots) {
@@ -404,12 +404,12 @@ export function renderHomeworkScreen(container, session, onBack) {
     ];
     const direction = [
         ...(dianaSet.length ? [`Áreas que miraste: ${dianaSet.join(', ')}`] : []),
-        ...(embrace ? [`Lo que quieres poner en lo que haces: ${embrace}`] : [])
+        ...(embrace ? [`Cómo quieres actuar: ${embrace}`] : [])
     ];
     const blocks = [
         block('Acciones que elegiste', allActions.length ? bullets(allActions) : ''),
-        block('A qué le haces lugar en el camino', pasoDisposicion ? `<p>${pasoDisposicion}</p>` : ''),
-        block('Dirección valiosa', direction.length ? bullets(direction) : ''),
+        block('Lo que puede incomodarte en el camino', pasoDisposicion ? `<p>${pasoDisposicion}</p>` : ''),
+        block('Lo que te importa', direction.length ? bullets(direction) : ''),
         block('Pensamientos para observar, no para resolver', thoughts.length ? bullets(thoughts) : '')
     ].join('');
 

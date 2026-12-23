@@ -394,6 +394,12 @@ svg.lucide {
     stroke: none;
 }
 
+.hex-term {
+    font-size: 13px;
+    font-weight: 400;
+    fill: var(--color-text-secondary);
+}
+
 /* Opaque, so the lines of the hexagon stop at the edge of the node. */
 .hex-node {
     fill: color-mix(in srgb, currentColor 14%, var(--color-surface));

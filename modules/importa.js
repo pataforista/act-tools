@@ -11,7 +11,7 @@ export function renderImportaModule(container, module, { renderHome, initialTool
     const tools = [
         { id: 'diana', title: 'Diana', icon: 'target', process: 'importa', render: renderDianaTool },
         { id: 'paso', title: 'Paso mínimo', icon: 'footprints', process: 'accion', render: renderPasoTool },
-        { id: 'dare', title: 'FEAR → DARE', icon: 'git-compare', process: 'accion', render: renderDARETool }
+        { id: 'dare', title: 'Lo que me frena', icon: 'git-compare', process: 'accion', render: renderDARETool }
     ];
 
     let activeToolId = tools.some(t => t.id === initialTool) ? initialTool : 'diana';
@@ -51,7 +51,7 @@ function renderDianaTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'Estancamiento o sensación de ir en automático. Útil para mirar la distancia entre lo que importa y lo que se ha hecho en las últimas semanas.',
-        intro: 'El centro es vivir como quieres vivir en esta área. ¿Dónde caen tus acciones de las últimas dos semanas?',
+        intro: 'Es como un tablero de dardos. El centro es vivir esta parte de tu vida como quieres vivirla. Pon la marca según lo que has hecho en las últimas dos semanas. No es una calificación: muestra hacia dónde podrías moverte.',
         questions: [
             'Antes de marcar: en esta área, ¿qué tipo de persona quieres ser?',
             '¿Qué hiciste hace poco que te llevó a poner la marca ahí?',
@@ -71,7 +71,7 @@ function renderDianaTool(container) {
     container.innerHTML = `
         <div class="tool-content">
             ${guide}
-            <p class="tool-intro">¿Qué tan cerca están tus acciones recientes de lo que te importa?</p>
+            <p class="tool-intro">Elige un área y toca el tablero: ¿qué tan cerca está lo que has hecho estas dos semanas de lo que te importa?</p>
 
             <div class="area-selector" role="group" aria-label="Área de vida">
                 ${areas.map((area, i) => `
@@ -158,11 +158,11 @@ function renderPasoTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'El paciente identifica un valor pero no lo traduce en conducta, o plantea metas grandes o abstractas.',
-        intro: 'No buscamos una gran meta. Buscamos el paso más pequeño que puedas dar hacia lo que importa, incluso llevando el malestar contigo.',
+        intro: 'No buscamos una gran meta. Buscamos algo pequeño que puedas hacer y que te acerque a lo que te importa, aunque te dé nervios o pereza.',
         questions: [
             '¿Es algo que vas a hacer, y no algo que vas a dejar de sentir o de hacer?',
             '¿Depende de ti, aunque los demás no cambien?',
-            '¿Qué malestar estás dispuesto/a a llevar para darlo?'
+            '¿Qué puede aparecer al darlo? ¿Lo darías aun así?'
         ],
         abort: 'El paso se vuelve una exigencia de rendimiento o se usa para calmar la culpa. Volver a la dirección, no al logro.'
     });
@@ -170,21 +170,21 @@ function renderPasoTool(container) {
     container.innerHTML = `
         <div class="tool-content">
             ${guide}
-            <p class="tool-intro">Un paso pequeño en una dirección que importa.</p>
+            <p class="tool-intro">Algo pequeño que te acerque a lo que te importa.</p>
             <section class="panel form-panel">
                 <div class="property-group">
-                    <span class="field-label" id="paso-area-label">¿Hacia qué área quieres moverte?</span>
+                    <span class="field-label" id="paso-area-label">¿En qué parte de tu vida?</span>
                     <div class="area-selector" role="group" aria-labelledby="paso-area-label">
                         ${areas.map(a => `<button type="button" class="btn-toggle" data-field="area" data-value="${esc(a.label)}">${esc(a.label)}</button>`).join('')}
                     </div>
                 </div>
                 <div class="property-group">
-                    <label for="paso-accion">El paso más pequeño que depende de ti</label>
+                    <label for="paso-accion">Algo pequeño que dependa de ti</label>
                     <input type="text" id="paso-accion" class="input-field" value="${esc(paso.accion || '')}" placeholder="Voy a…" autocomplete="off">
                 </div>
                 <div class="property-group">
-                    <label for="paso-disposicion">¿Qué malestar estás dispuesto/a a llevar contigo?</label>
-                    <input type="text" id="paso-disposicion" class="input-field" value="${esc(paso.disposicion || '')}" placeholder="Le hago lugar a…" autocomplete="off">
+                    <label for="paso-disposicion">¿Qué puede incomodarte, y aun así lo harías?</label>
+                    <input type="text" id="paso-disposicion" class="input-field" value="${esc(paso.disposicion || '')}" placeholder="Nervios, pereza, miedo…" autocomplete="off">
                 </div>
                 <div class="property-group">
                     <span class="field-label" id="paso-cuando-label">¿Cuándo?</span>
@@ -222,19 +222,19 @@ function renderDARETool(container) {
     const { fear, dare } = state.persistence;
 
     const pivots = [
-        { fearKey: 'F', fearQ: '¿Con qué pensamiento te estás enganchando?', dareKey: 'D', dareQ: '¿Cómo puedes tomar distancia de ese pensamiento?' },
-        { fearKey: 'E', fearQ: '¿Qué te estás exigiendo que hoy es demasiado grande?', dareKey: 'R', dareQ: '¿Qué versión más pequeña sí es posible?' },
-        { fearKey: 'A', fearQ: '¿Qué malestar estás evitando?', dareKey: 'A', dareQ: '¿A qué estás dispuesto/a a hacerle espacio?' },
-        { fearKey: 'R', fearQ: '¿De qué valor te aleja esto?', dareKey: 'E', dareQ: '¿Qué valor quieres poner en lo que haces?' }
+        { fearKey: 'F', fearQ: '¿Qué pensamiento te está atrapando?', dareKey: 'D', dareQ: '¿Cómo lo dirías si fuera solo algo que tu mente dice?' },
+        { fearKey: 'E', fearQ: '¿Qué te estás pidiendo que hoy es demasiado?', dareKey: 'R', dareQ: '¿Qué parte pequeña sí puedes hacer?' },
+        { fearKey: 'A', fearQ: '¿Qué estás evitando sentir?', dareKey: 'A', dareQ: '¿Qué podrías dejar estar mientras avanzas?' },
+        { fearKey: 'R', fearQ: '¿De qué o de quién te está alejando esto?', dareKey: 'E', dareQ: '¿Cómo quieres actuar, según lo que te importa?' }
     ];
 
     const guide = renderGuideBadge({
-        trigger: 'El paciente está trabado frente a una acción valiosa y aparecen barreras: fusión, metas excesivas, evitación o desconexión de los valores.',
-        intro: 'No vamos a corregir nada. Frente a cada barrera vamos a girar hacia la dirección que eliges. Una barrera, un giro.',
+        trigger: '(FEAR → DARE) El paciente está trabado frente a una acción valiosa y aparecen barreras: fusión, metas excesivas, evitación o desconexión de los valores.',
+        intro: 'Cuando queremos hacer algo importante, suele aparecer algo que nos frena. Vamos a elegir lo que más te frena hoy y a ponerlo en palabras. Luego miramos hacia dónde quieres ir, aunque eso siga ahí.',
         questions: [
-            '¿Qué barrera está más viva ahora mismo?',
-            'Si giras hacia la dirección, ¿qué aparece?',
-            '¿Puede quedarse la barrera mientras tú te mueves?'
+            '¿Qué es lo que más te frena ahora mismo?',
+            'Si miras hacia donde quieres ir, ¿qué aparece?',
+            '¿Puede eso quedarse mientras tú avanzas?'
         ],
         abort: 'El giro se vuelve un «debería» o autoexigencia. Volver a que es una dirección elegida, no una obligación.'
     });
@@ -248,9 +248,9 @@ function renderDARETool(container) {
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
-                <p class="tool-intro">Empieza por la barrera que esté más viva. No hace falta pasar por todas.</p>
+                <p class="tool-intro">¿Qué te frena para hacer algo que te importa? Elige lo que más pese hoy.</p>
 
-                <div class="btn-quad" role="group" aria-label="Barreras">
+                <div class="btn-quad" role="group" aria-label="Lo que me frena">
                     ${pivots.map((x, i) => `
                         <button type="button" class="btn-toggle ${i === current ? 'active' : ''}" data-pivot="${i}" aria-pressed="${i === current}">
                             ${FEAR_LABELS[x.fearKey]}${has(fear, x.fearKey) || has(dare, x.dareKey) ? ' ·' : ''}
@@ -259,18 +259,18 @@ function renderDARETool(container) {
                 </div>
 
                 <section class="panel pivot pivot--away">
-                    <h3>Barrera: ${FEAR_LABELS[p.fearKey]}</h3>
+                    <h3>${FEAR_LABELS[p.fearKey]}</h3>
                     <label for="pivot-fear">${p.fearQ}</label>
                     <input type="text" id="pivot-fear" class="input-field" value="${esc(fear[p.fearKey] || '')}" autocomplete="off">
                 </section>
 
                 ${revealed[current] ? `
                     <section class="panel pivot pivot--toward">
-                        <h3>Dirección: ${DARE_LABELS[p.dareKey]}</h3>
+                        <h3>${DARE_LABELS[p.dareKey]}</h3>
                         <label for="pivot-dare">${p.dareQ}</label>
                         <input type="text" id="pivot-dare" class="input-field" value="${esc(dare[p.dareKey] || '')}" autocomplete="off">
                     </section>
-                ` : '<button type="button" class="btn-primary btn-block" id="btn-pivot-turn">Girar hacia la dirección</button>'}
+                ` : '<button type="button" class="btn-primary btn-block" id="btn-pivot-turn">¿Y hacia dónde quiero ir?</button>'}
             </div>
         `;
         attachGuideBadgeEvents(container);

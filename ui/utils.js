@@ -164,16 +164,16 @@ export function attachToolTabs(container, onSelect) {
 const GROUNDING_KEYS = ['contexto', 'aprendizaje', 'accion'];
 
 /**
- * "Aterrizaje clínico": three numbered questions (contexto → aprendizaje →
+ * "Aterrizaje clínico" (on screen, "Para cerrar"): three numbered questions (contexto → aprendizaje →
  * acción). The question is a visible label, not a placeholder: placeholders
  * were cut off on phones and vanished as soon as someone typed.
  */
 export function renderGrounding(toolKey, questions) {
     const saved = state.persistence.grounding?.[toolKey] || {};
     return `
-        <section class="panel grounding" aria-label="Aterrizaje clínico">
-            <h3 class="panel-title">Aterrizaje clínico</h3>
-            <p class="hint">Para cerrar el ejercicio: dónde aparece, qué notaste, qué eliges.</p>
+        <section class="panel grounding" aria-label="Para cerrar">
+            <h3 class="panel-title">Para cerrar</h3>
+            <p class="hint">Tres preguntas para llevar esto a tu vida.</p>
             <ol class="grounding-fields">
                 ${GROUNDING_KEYS.map((k, i) => `
                     <li class="grounding-field">
@@ -215,7 +215,7 @@ export function renderModuleHeader(module) {
         <header class="tool-header" style="--module-color: ${module.color};">
             <button type="button" class="btn-ghost btn-icon" id="btn-back" aria-label="Volver a los procesos">←</button>
             <i data-lucide="${module.icon}" class="tool-header__icon"></i>
-            <h2 class="tool-title" tabindex="-1">${module.title}</h2>
+            <h2 class="tool-title" tabindex="-1">${module.plain ? `${module.plain} <small>${module.title}</small>` : module.title}</h2>
         </header>
     `;
 }
@@ -229,7 +229,7 @@ export function attachHeaderEvents(renderHome) {
  * Renders a collapsible clinical guide badge for a tool.
  * @param {Object} config
  * @param {string} config.trigger      - When to use this tool (clinical trigger)
- * @param {string} config.intro        - Suggested therapist intro phrase
+ * @param {string} config.intro        - What to say aloud: what it is and what to do, in words the patient knows
  * @param {string[]} config.questions  - Key questions to ask during the exercise
  * @param {string} config.abort        - Signal to stop the exercise
  * @returns {string} HTML string of the guide badge
@@ -239,15 +239,15 @@ export function renderGuideBadge({ trigger, intro, questions, abort }) {
     return `
         <div class="guide">
             <button type="button" class="btn-guide-toggle" data-guide-id="${id}" aria-expanded="false" aria-controls="${id}">
-                <i data-lucide="compass"></i> Guía clínica
+                <i data-lucide="compass"></i> Guía para el terapeuta
             </button>
             <div id="${id}" class="guide-panel" hidden>
+                <h3>Cómo explicarlo</h3>
+                <p class="guide-quote">«${intro}»</p>
+                <h3>Qué preguntar</h3>
+                <ul>${questions.map(q => `<li>${q}</li>`).join('')}</ul>
                 <h3>Cuándo usarla</h3>
                 <p>${trigger}</p>
-                <h3>Introducción sugerida</h3>
-                <p class="guide-quote">«${intro}»</p>
-                <h3>Preguntas de exploración</h3>
-                <ul>${questions.map(q => `<li>${q}</li>`).join('')}</ul>
                 <h3 class="guide-abort">Cuándo interrumpir</h3>
                 <p>${abort}</p>
             </div>

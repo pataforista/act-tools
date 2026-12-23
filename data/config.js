@@ -2,34 +2,36 @@
  * ACT In-Session - Module Configuration
  */
 
+// `plain` is what the patient reads first; `title` is the ACT term, in small, for
+// the clinician.
 export const modules = [
     { id: 'hexaflex', title: 'Hexaflex', icon: 'navigation', color: '#f59e0b' },
     { id: 'abrirse', title: 'Abrirse', icon: 'lock-open', color: 'var(--hex-abrirse)' },
     // Defusión y Aceptación son dos entradas al mismo módulo (Abrirse), igual que
     // Valores y Acción lo son a "Hacer lo que importa".
-    { id: 'defusion', title: 'Defusión', icon: 'message-circle', color: 'var(--hex-abrirse)' },
-    { id: 'aceptacion', title: 'Aceptación', icon: 'lock-open', color: 'var(--hex-aceptacion)' },
-    { id: 'presente', title: 'Momento Presente', icon: 'wind', color: 'var(--hex-presente)' },
-    { id: 'yo', title: 'Yo Observador', icon: 'eye', color: 'var(--hex-yo)' },
-    { id: 'importa', title: 'Valores', icon: 'target', color: 'var(--hex-valores)' },
-    { id: 'accion', title: 'Acción Comprometida', icon: 'check-circle', color: 'var(--hex-accion)' },
-    { id: 'analisis', title: 'Análisis Funcional', icon: 'search', color: 'var(--hex-analisis)' },
-    { id: 'estres', title: 'Vaso de Estrés', icon: 'cup-soda', color: 'var(--hex-accion)' }
+    { id: 'defusion', title: 'Defusión', plain: 'Tomar distancia', icon: 'message-circle', color: 'var(--hex-abrirse)' },
+    { id: 'aceptacion', title: 'Aceptación', plain: 'Hacer lugar', icon: 'lock-open', color: 'var(--hex-aceptacion)' },
+    { id: 'presente', title: 'Momento presente', plain: 'Estar aquí', icon: 'wind', color: 'var(--hex-presente)' },
+    { id: 'yo', title: 'Yo observador', plain: 'Quien observa', icon: 'eye', color: 'var(--hex-yo)' },
+    { id: 'importa', title: 'Valores', plain: 'Lo que me importa', icon: 'target', color: 'var(--hex-valores)' },
+    { id: 'accion', title: 'Acción comprometida', plain: 'Dar un paso', icon: 'check-circle', color: 'var(--hex-accion)' },
+    { id: 'analisis', title: 'Análisis funcional', plain: 'Entender qué pasa', icon: 'search', color: 'var(--hex-analisis)' },
+    { id: 'estres', title: 'Vaso de estrés', icon: 'cup-soda', color: 'var(--hex-accion)' }
 ];
 
 // Etiquetas compartidas por la herramienta FEAR → DARE y el resumen, para que
 // ambas nombren igual la misma barrera.
 export const FEAR_LABELS = {
-    F: 'Fusión',
-    E: 'Metas excesivas',
-    A: 'Evitación del malestar',
-    R: 'Alejamiento de los valores'
+    F: 'Me engancho con un pensamiento',
+    E: 'Me exijo demasiado',
+    A: 'Evito lo que me incomoda',
+    R: 'Me alejo de lo que importa'
 };
 export const DARE_LABELS = {
-    D: 'Defusión',
-    A: 'Aceptación del malestar',
-    R: 'Metas realistas',
-    E: 'Encarnar los valores'
+    D: 'Tomo distancia del pensamiento',
+    A: 'Le hago lugar a lo que siento',
+    R: 'Busco un paso más pequeño',
+    E: 'Actúo según lo que me importa'
 };
 
 // Orientación de Polk y Schoendorff: arriba lo que se ve por fuera, abajo lo que

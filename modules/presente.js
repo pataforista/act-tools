@@ -51,7 +51,7 @@ function renderSTOPTool(container) {
     // cambiarla" and turns contact with the present into a relaxation drill.
     const steps = [
         {
-            title: 'S · Detente',
+            title: 'S · Stop: detente',
             body: '<p class="step-text">Suelta lo que estabas haciendo. Por un momento no hay nada que resolver.</p>',
             next: 'Sigo'
         },
@@ -77,7 +77,7 @@ function renderSTOPTool(container) {
             next: 'Sigo'
         },
         {
-            title: 'P · Procede',
+            title: 'P · Prosigue',
             body: `
                 <div class="step-fields">
                     <label for="stop-proceed">Con esto presente, ¿hacia dónde eliges dar el siguiente paso?</label>
@@ -90,7 +90,7 @@ function renderSTOPTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'Activación alta o reacción en automático: el paciente responde antes de notar qué está pasando.',
-        intro: 'Vamos a hacer una pausa corta. No para calmarte: para ver qué hay aquí antes de dar el siguiente paso.',
+        intro: 'Vamos a hacer una pausa corta, en cuatro pasos: detenerte, respirar, observar y seguir. No es para calmarte: es para ver qué hay aquí antes de hacer lo siguiente.',
         questions: [
             '¿Qué estaba pasando justo antes de detenernos?',
             '¿Qué notas en el cuerpo? ¿Y en la mente?',
@@ -108,6 +108,7 @@ function renderSTOPTool(container) {
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
+                <p class="tool-intro">Una pausa corta para ver qué hay antes de seguir.</p>
                 <div class="step-dots" aria-hidden="true">
                     ${steps.map((_, i) => `<span class="${i <= current ? 'on' : ''}"></span>`).join('')}
                 </div>
@@ -163,7 +164,7 @@ export function render5SentidosTool(container) {
     ];
     const guide = renderGuideBadge({
         trigger: 'El paciente está absorto en la rumiación, la abstracción o una desconexión leve, y pierde contacto con la sala.',
-        intro: 'Vamos a sumar lo que hay alrededor a lo que ya estás sintiendo. No para taparlo: para que las dos cosas quepan aquí.',
+        intro: 'Vamos a notar lo que hay alrededor: cosas que ves, tocas, oyes, hueles y saboreas. No es para tapar lo que sientes, sino para que las dos cosas quepan aquí. Dímelas en voz alta.',
         questions: [
             '¿Qué hay aquí, además de lo que estabas pensando?',
             '¿Sigue ahí lo que sentías mientras notas esto otro?',
@@ -182,6 +183,7 @@ export function render5SentidosTool(container) {
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
+                <p class="tool-intro">Lo que hay alrededor, además de lo que ya sientes.</p>
                 <div class="step-dots" aria-hidden="true">
                     ${senses.map((_, i) => `<span class="${i <= current ? 'on' : ''}"></span>`).join('')}
                 </div>
@@ -246,9 +248,9 @@ function renderCieloYClimaTool(container) {
 
     const guide = renderGuideBadge({
         trigger: 'Confusión identitaria o fusión con estados emocionales intensos ("soy mi ansiedad", "soy así"). Útil para trabajar Yo Observador.',
-        intro: 'Imagina que eres el cielo. Los pensamientos y emociones son el clima: pueden ser tormentas o días soleados. El cielo no cambia aunque haya tormenta. ¿Puedes notar quién está observando todo esto?',
+        intro: 'Imagina que eres el cielo. Lo que piensas y sientes es el clima: a veces hay sol, a veces tormenta. El clima cambia y el cielo sigue ahí, con lugar para todo. Vamos a poner en el cielo lo que hay hoy.',
         questions: [
-            '¿Quién está notando estas nubes?',
+            'Tú estás notando estas nubes. ¿Cómo es mirarlas desde el cielo?',
             '¿El cielo cambió, o solo cambió el clima?',
             '¿Hay espacio para la tormenta sin que tú seas la tormenta?'
         ],
@@ -261,7 +263,7 @@ function renderCieloYClimaTool(container) {
         container.innerHTML = `
             <div class="tool-content">
                 ${guide}
-                <p class="tool-intro">Tú eres el cielo. Esto es el clima.</p>
+                <p class="tool-intro">Imagina que eres el cielo. Lo que piensas y sientes es el clima.</p>
 
                 <div class="input-row">
                     <label for="weather-input" class="sr-only">Pensamiento o emoción</label>
@@ -281,8 +283,8 @@ function renderCieloYClimaTool(container) {
                 </div>
 
                 ${renderGrounding('cielo', [
-                    '¿Dónde aparece este clima en tu vida cotidiana?',
-                    '¿Qué notaste al observar desde el cielo?',
+                    '¿Cuándo aparece este clima en tu día a día?',
+                    '¿Qué notaste al mirarlo desde el cielo?',
                     'Con este clima presente, ¿qué eliges hacer?'
                 ])}
             </div>

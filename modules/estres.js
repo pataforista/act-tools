@@ -110,7 +110,7 @@ export function renderEstresModule(container, config, { renderHome }) {
 
     const guide = renderGuideBadge({
         trigger: 'El paciente describe acumulación de estrés o intenta «vaciar» su malestar. Útil para separar la carga (lo que está) de la respuesta (lo que hace con ella).',
-        intro: 'Este vaso muestra lo que llevas ahora. No vamos a vaciarlo luchando. Vamos a mirar qué haces con la carga, y si eso te acerca o te aleja de lo que importa.',
+        intro: 'Este vaso es el espacio que tienes hoy, y el agua es lo que llevas encima. No vamos a vaciarlo a la fuerza. Vamos a ponerle nombre a lo que llevas y a mirar qué haces con ello: si te acerca o te aleja de lo que te importa.',
         questions: [
             '¿Qué estás llevando ahora mismo?',
             'Cuando aparece la presión, ¿qué haces? ¿Te acerca o te aleja?',
@@ -124,6 +124,7 @@ export function renderEstresModule(container, config, { renderHome }) {
             ${renderModuleHeader(config)}
             <div class="tool-content">
                 ${guide}
+                <p class="tool-intro">El agua es lo que llevas encima. El vaso es el espacio que tienes para llevarlo.</p>
                 <div id="estres-body"></div>
             </div>
         </div>
@@ -155,7 +156,7 @@ export function renderEstresModule(container, config, { renderHome }) {
                             <button type="button" class="btn-toggle ${est.cupSize === size ? 'active' : ''}" data-size="${size}" aria-pressed="${est.cupSize === size}">${label}</button>
                         `).join('')}
                     </div>
-                    ${est.load.length ? '<p class="hint">La carga es la misma. Cambia el espacio.</p>' : ''}
+                    ${est.load.length ? '<p class="hint">El agua es la misma. Cambia el vaso.</p>' : ''}
                 </div>
             </div>
 
@@ -176,7 +177,7 @@ export function renderEstresModule(container, config, { renderHome }) {
     };
 
     const cargaTab = () => `
-        <p class="hint">Nombrar lo que llevas es hacer contacto con ello, no cargar más.</p>
+        <p class="hint">Ponerle nombre no lo hace más pesado: ya lo llevabas.</p>
         ${est.load.length ? `
             <p class="field-label">En el vaso. Toca el peso para cambiarlo.</p>
             <div class="chip-list">
@@ -225,7 +226,7 @@ export function renderEstresModule(container, config, { renderHome }) {
             <p class="hint">¿De lo que importa, o hacia lo que importa? Ninguna de las dos vacía el vaso.</p>
             ${group('Me aleja', away, 'away')}
             ${group('Me acerca', toward, 'toward')}
-            ${toward.length && est.load.length ? '<p class="tool-intro">El vaso sigue con su carga, y te mueves hacia lo que importa.</p>' : ''}
+            ${toward.length && est.load.length ? '<p class="tool-intro">El vaso sigue igual de lleno, y aun así te mueves hacia lo que te importa.</p>' : ''}
         `;
     };
 
