@@ -51,6 +51,7 @@ export function renderHexaflexModule(container, deps) {
                 <button type="button" class="btn-ghost" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva</button>
             </div>
 
+            <section class="panel home-card">
             <div class="home-head">
                 <h2 id="main-heading" tabindex="-1">Elige un proceso</h2>
                 <div class="view-switch" role="group" aria-label="Vista del modelo">
@@ -77,7 +78,7 @@ export function renderHexaflexModule(container, deps) {
         return `
                         <g class="hex-vertex animate-entrance" data-target="${p.id}" role="button" aria-label="${p.name}" tabindex="0" style="color: ${p.color};">
                             <rect x="${c.x - 52}" y="${Math.min(c.y - 30, labelY - 14)}" width="104" height="${p.angle === -90 ? 82 : 82}" rx="14" class="hex-hit" />
-                            <circle cx="${c.x}" cy="${c.y}" r="26" fill="var(--color-bg)" stroke="currentColor" stroke-width="2" />
+                            <circle cx="${c.x}" cy="${c.y}" r="26" class="hex-node" stroke="currentColor" stroke-width="2" />
                             <foreignObject x="${c.x - 12}" y="${c.y - 12}" width="24" height="24">
                                 <div class="hex-icon"><i data-lucide="${p.icon}"></i></div>
                             </foreignObject>
@@ -88,11 +89,13 @@ export function renderHexaflexModule(container, deps) {
                 </svg>
             </div>
 
+            </section>
+
             <div class="home-tools">
                 <button type="button" class="home-tool" data-target="analisis" style="--module-color: var(--hex-analisis);">
                     <i data-lucide="search"></i><span><strong>Análisis funcional</strong><small>Matriz y coste de evitar</small></span>
                 </button>
-                <button type="button" class="home-tool" data-target="estres" id="btn-open-estres" style="--module-color: var(--color-accent);">
+                <button type="button" class="home-tool" data-target="estres" id="btn-open-estres" style="--module-color: var(--hex-accion);">
                     <i data-lucide="cup-soda"></i><span><strong>Vaso de estrés</strong><small>La carga y qué hago con ella</small></span>
                 </button>
                 <button type="button" class="home-tool" data-target="resumen" id="btn-session-summary" style="--module-color: var(--color-primary);">

@@ -8,13 +8,15 @@ import {
     renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs,
     renderGrounding, attachGrounding, focusInput, prefersReducedMotion, showToast
 } from '../ui/utils.js';
+import { createStream } from '../core/arroyo.js';
+import { tugScene } from '../ui/arte.js';
 import { animateDefusion } from '../core/animations.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 export function renderAbrirseModule(container, module, { renderHome, initialTool } = {}) {
     const tools = [
         { id: 'visualizador', title: 'Visualizador', icon: 'brain', process: 'defusion', render: renderVisualizadorPensamientosTool },
-        { id: 'hojas', title: 'Hojas', icon: 'droplet', process: 'defusion', render: renderHojasAguaTool },
+        { id: 'hojas', title: 'Hojas', icon: 'leaf', process: 'defusion', render: renderHojasAguaTool },
         { id: 'radio', title: 'Radio', icon: 'radio', process: 'defusion', render: renderRadioDoomGloomTool },
         { id: 'lucha', title: 'Lucha', icon: 'zap', process: 'aceptacion', render: renderInterruptorLuchaTool }
     ];
@@ -342,15 +344,9 @@ function renderVisualizadorPensamientosTool(container) {
 // HOJAS EN EL ARROYO
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Each leaf crosses at its own speed and comes back upstream: thoughts return,
-// what changes is how they are looked at. The crossing runs on the leaf and the
-// bobbing on an inner element. With both on one element, anime.js rewrote the
-// whole transform twice per frame and the leaf never left the bank.
-const LEAF_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
-const LEAF_COLORS = ['#6ee7b7', '#fcd34d', '#a5e3ff', '#d9f99d'];
-const MAX_LEAVES_ON_SCREEN = 12; // caps DOM growth over a long session
-
 function renderHojasAguaTool(container) {
+    // Reduced motion: no crossing, but every thought stays in view.
+    const still = prefersReducedMotion();
     const guide = renderGuideBadge({
         trigger: 'El paciente se queda atrapado en un pensamiento repetitivo o discute con él. Útil cuando hay fusión activa y el paciente «cree» el pensamiento.',
         intro: 'Imagina que estás sentado junto a un arroyo. Cada pensamiento que aparezca lo pones en una hoja y lo ves pasar. No para que se vaya: algunas hojas vuelven.',
@@ -365,19 +361,20 @@ function renderHojasAguaTool(container) {
     container.innerHTML = `
         <div class="tool-content">
             ${guide}
-            <p class="tool-intro">Pon un pensamiento en una hoja y míralo pasar.</p>
-
-            <div class="input-row">
-                <label for="leaf-input" class="sr-only">Pensamiento para la hoja</label>
-                <input type="text" id="leaf-input" class="input-field" placeholder="Escribe un pensamiento" autocomplete="off">
-                <button type="button" id="btn-launch-leaf" class="btn-primary">A la hoja</button>
-            </div>
-
-            <div class="scene stream-scene">
-                <div class="stream-flow"></div>
-                <div id="leaves-container"></div>
-                <p class="scene-caption">Los pensamientos pasan, y a veces vuelven. Tú sigues en la orilla.</p>
-            </div>
+            <section class="panel">
+                <p class="tool-intro">Pon un pensamiento en una hoja y míralo pasar.</p>
+                <div class="stream-scene" role="group" aria-label="Arroyo con hojas">
+                    <canvas aria-hidden="true"></canvas>
+                    <div class="leaves-layer"></div>
+                </div>
+                <p class="hint hint--center">Los pensamientos pasan, y vuelven. Tú sigues en la orilla.</p>
+                <div class="input-row">
+                    <label for="leaf-input" class="sr-only">Pensamiento para la hoja</label>
+                    <input type="text" id="leaf-input" class="input-field" placeholder="Escribe un pensamiento" maxlength="120" autocomplete="off">
+                    <button type="button" id="btn-launch-leaf" class="btn-primary">A la hoja</button>
+                </div>
+                ${still ? '' : '<button type="button" id="btn-slow-stream" class="chip chip--start" aria-pressed="false">Corriente lenta</button>'}
+            </section>
 
             ${renderGrounding('hojas', [
                 '¿En qué situación apareció este pensamiento?',
@@ -391,60 +388,17 @@ function renderHojasAguaTool(container) {
     attachGrounding('hojas');
 
     const input = document.getElementById('leaf-input');
-    const leaves = document.getElementById('leaves-container');
-
-    function launchLeaf(text) {
-        while (leaves.children.length >= MAX_LEAVES_ON_SCREEN) {
-            window.anime?.remove?.(leaves.firstElementChild);
-            leaves.firstElementChild.remove();
-        }
-
-        const leaf = document.createElement('div');
-        leaf.className = 'leaf-item';
-        leaf.style.top = `${8 + Math.random() * 64}%`;
-        leaf.style.color = LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)];
-        leaf.innerHTML = `<div class="leaf-body">${LEAF_SVG}<span>${esc(text)}</span></div>`;
-        leaves.appendChild(leaf);
-
-        if (prefersReducedMotion()) {
-            // No crossing, but the thought must still be in view.
-            leaf.style.left = `${4 + Math.random() * 40}%`;
-            return;
-        }
-
-        const width = leaf.offsetWidth;
-        leaf.style.left = `-${width + 12}px`;
-        const crossing = anime({
-            targets: leaf,
-            translateX: [0, leaves.parentElement.clientWidth + width + 24],
-            duration: 11000 + Math.random() * 9000,
-            easing: 'linear',
-            loop: true
-        });
-        // First pass starts already in view: no wondering where the thought went.
-        // (pause/play around seek: anime.js only re-bases its clock on play.)
-        crossing.pause();
-        crossing.seek?.(crossing.duration * (width + 20) / (leaves.parentElement.clientWidth + width + 24));
-        crossing.play();
-
-        // Gentle tilt only: the text has to stay readable the whole way.
-        const bob = 4 + Math.random() * 7;
-        const tilt = 3 + Math.random() * 5;
-        anime({
-            targets: leaf.firstElementChild,
-            translateY: [-bob, bob],
-            rotate: [-tilt, tilt],
-            duration: 1600 + Math.random() * 1600,
-            easing: 'easeInOutSine',
-            direction: 'alternate',
-            loop: true
-        });
-    }
+    const stream = createStream(container.querySelector('.stream-scene'), { still });
+    document.getElementById('btn-slow-stream')?.addEventListener('click', (e) => {
+        const slow = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        e.currentTarget.setAttribute('aria-pressed', String(slow));
+        stream.setSlow(slow);
+    });
 
     const submit = () => {
         const text = input.value.trim();
         if (!text) { input.focus(); return; }
-        launchLeaf(text);
+        stream.launch(text);
         input.value = '';
         state.persistence.practicado.hojas = true;
         saveState();
@@ -807,6 +761,7 @@ function renderInterruptorLuchaTool(container) {
                     <button type="button" class="btn-choice" data-stance="disposicion" aria-pressed="false"><i data-lucide="waves"></i>Dejándolo estar</button>
                 </div>
                 <div id="lucha-body" hidden>
+                    ${tugScene()}
                     <h4 id="lucha-title" aria-live="polite"></h4>
                     <p class="hint" id="lucha-text"></p>
                     <div class="lucha-bar">

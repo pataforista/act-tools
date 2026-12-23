@@ -34,6 +34,16 @@ No añade módulos, puntuaciones ni promesas de alivio. Si algo aquí contradice
 - Objetivos táctiles de 44 px (32 px en los botones de quitar), contraste mínimo 5:1 en los colores de texto de ambos temas, uso con teclado, movimiento reducido y pantallas de 320 px.
 - Se retiró el botón «Guardar»: la app no conserva sesiones y el aviso prometía lo contrario. El respaldo es el `.json`.
 
+### Lenguaje visual compartido con «Valores del Valle» (2026-12-22)
+
+Cambia la forma, no el propósito clínico. Se adoptan la paleta, las tarjetas, la barra de herramientas y las escenas ilustradas de la app hermana.
+
+- **Hojas.** Las hojas nunca se tapan entre sí. Todas vuelven, en tono otoñal: en «Valores» vuelven cada vez menos, y aquí eso prometería que mirarlas las elimina.
+- **Lucha.** Escena de la cuerda con el monstruo. El monstruo es idéntico en ambas posiciones; solo cambian las manos.
+- **Cielo y Clima.** Valle fijo y nubes que no se enciman al añadirlas.
+- **Diana.** Un color por área, siempre junto a su número.
+- **No se trajo** por contradecir `04` §4, `11` y `19` §5: conteo de pensamientos, puntajes de la Diana, logros, historial de reflexiones y personaje que comenta.
+
 ## 3. Compatibilidad
 
 Los `.json` anteriores se cargan. En la Diana, un área antigua en (0, 0) se lee como «sin marcar», porque el formato viejo no permite distinguirla del centro. Los estilos de un archivo importado se validan antes de usarse.

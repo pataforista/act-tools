@@ -14,7 +14,7 @@ export const modules = [
     { id: 'importa', title: 'Valores', icon: 'target', color: 'var(--hex-valores)' },
     { id: 'accion', title: 'Acción Comprometida', icon: 'check-circle', color: 'var(--hex-accion)' },
     { id: 'analisis', title: 'Análisis Funcional', icon: 'search', color: 'var(--hex-analisis)' },
-    { id: 'estres', title: 'Vaso de Estrés', icon: 'cup-soda', color: '#f59e0b' }
+    { id: 'estres', title: 'Vaso de Estrés', icon: 'cup-soda', color: 'var(--hex-accion)' }
 ];
 
 // Etiquetas compartidas por la herramienta FEAR → DARE y el resumen, para que

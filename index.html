@@ -7,9 +7,9 @@
     <title>ACT Instrumento Clínico</title>
 
     <!-- PWA Meta Tags -->
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#ddf0e6">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <!-- Vendored locally so the app works offline and never depends on a CDN being reachable -->
     <script src="vendor/anime.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
@@ -31,13 +31,13 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Fira+Sans:wght@400;600;700&family=Nunito:wght@400;600;700&family=Outfit:wght@300;400;600;700&family=Permanent+Marker&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Fira+Sans:wght@400;600;700&family=Nunito:wght@400;600;700&family=Permanent+Marker&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
     <link rel="stylesheet" href="styles/main.css">
 </head>
 
-<body data-theme="dark">
+<body data-theme="light">
     <div id="app">
         <!-- Application Content will be injected here -->
         <header class="app-bar">
@@ -69,11 +69,10 @@
                             if (document.getElementById('sw-update-banner')) return;
                             const banner = document.createElement('div');
                             banner.id = 'sw-update-banner';
-                            banner.style.cssText = 'position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 10000; background: var(--color-surface, #1e293b); color: var(--color-text-primary, #ffffff); border: 1px solid var(--color-primary, #fbbf24); border-radius: var(--radius-sm, 12px); padding: 0.6rem 1rem; display: flex; align-items: center; gap: 0.8rem; box-shadow: var(--glass-shadow); font-size: 0.82rem; backdrop-filter: blur(8px);';
                             banner.innerHTML = `
                                 <span>Nueva versión disponible</span>
-                                <button class="btn-primary" id="btn-sw-reload" style="padding: 0.25rem 0.6rem; font-size: 0.78rem;">Actualizar</button>
-                                <button class="btn-ghost btn-icon" id="btn-sw-dismiss" style="padding: 0.1rem; font-size: 0.8rem;" aria-label="Cerrar aviso">✕</button>
+                                <button class="btn-primary btn-small" id="btn-sw-reload">Actualizar</button>
+                                <button class="btn-ghost btn-icon" id="btn-sw-dismiss" aria-label="Cerrar aviso">✕</button>
                             `;
                             banner.querySelector('#btn-sw-reload')?.addEventListener('click', () => {
                                 worker.postMessage({ type: 'SKIP_WAITING' });

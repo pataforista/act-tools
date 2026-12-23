@@ -146,6 +146,11 @@ function togglePause() {
     resume?.focus();
 }
 
+function applyTheme() {
+    document.body.setAttribute('data-theme', state.theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.theme === 'dark' ? '#1e293b' : '#ddf0e6');
+}
+
 function init() {
     navigateToHome();
 
@@ -193,7 +198,7 @@ function init() {
     themeBtn?.addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         localStorage.setItem('act_theme', state.theme);
-        document.body.setAttribute('data-theme', state.theme);
+        applyTheme();
     });
 
     // anime.js already suspends and resumes its own loops with the tab; pausing
@@ -202,7 +207,7 @@ function init() {
         if (document.hidden) radioAudio.stop();
     });
 
-    document.body.setAttribute('data-theme', state.theme);
+    applyTheme();
     lucide.createIcons();
 }
 

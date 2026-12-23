@@ -1,4 +1,4 @@
-const CACHE_NAME = 'act-clinical-v7';
+const CACHE_NAME = 'act-clinical-v8';
 const ASSETS = [
     './',
     './index.html',
@@ -9,10 +9,12 @@ const ASSETS = [
     './vendor/lucide.min.js',
     './core/state.js',
     './core/sessionio.js',
+    './core/arroyo.js',
     './core/audio.js',
     './core/animations.js',
     './core/security.js',
     './data/config.js',
+    './ui/arte.js',
     './ui/utils.js',
     './modules/hexaflex.js',
     './modules/abrirse.js',
@@ -22,6 +24,11 @@ const ASSETS = [
     './modules/resumen.js',
     './modules/sos.js',
     './modules/estres.js',
+    './assets/orilla.svg',
+    './fonts/outfit-latin-400-normal.woff2',
+    './fonts/outfit-latin-600-normal.woff2',
+    './fonts/outfit-latin-700-normal.woff2',
+    './fonts/outfit-latin-800-normal.woff2',
     './icons/icon-192.png',
     './icons/icon-512.png'
 ];

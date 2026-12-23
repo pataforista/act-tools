@@ -4,8 +4,8 @@
   "description": "Instrumento de mediación experiencial para sesiones ACT",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#f0f2f5",
+  "theme_color": "#ddf0e6",
   "icons": [
     {
       "src": "icons/icon-192.png",
