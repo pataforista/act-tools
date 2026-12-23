@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { getDefaultSession, normalizeSession, state, resetSession, loadSessionData } from '../core/state.js';
+import { getDefaultSession, normalizeSession, state, resetSession, loadSessionData, hasSessionContent } from '../core/state.js';
 
 describe('core/state', () => {
     it('getDefaultSession debe devolver estructura canónica con valores por defecto', () => {
@@ -97,5 +97,40 @@ describe('core/state', () => {
         assert.equal(n.weather[0].text, 'Niebla');
         assert.ok(Number.isFinite(n.weather[0].x));
         assert.equal(n.practicado.stop, false);
+    });
+
+    it('normalizeSession convierte en texto o descarta lo que rompería las pantallas', () => {
+        const n = normalizeSession({
+            date: 'nunca', evitacion: [null, { tipo: 3 }], estres: { responses: [null, { text: 5, dir: 'otra' }] },
+            paso: { accion: 7 }, fear: { F: 1 }, dare: { E: {} }, matrix: { top_left: [{ a: 1 }, 4, null, 'x'] },
+            grounding: { hojas: { accion: 4 }, radio: { broadcast: 9, snippets: [{}, 'frase'] } },
+            diana: [null, { id: 'a', label: 'Z', x: 9999, y: 0 }], smart: { S: 4 }
+        });
+        assert.ok(!Number.isNaN(Date.parse(n.date)));
+        assert.deepEqual(n.evitacion, [{ tipo: '3', alivio: '', costo: '' }]);
+        assert.deepEqual(n.estres.responses, [{ text: '5', dir: 'away' }]);
+        assert.equal(n.paso.accion, '7');
+        assert.equal(n.fear.F, '1');
+        assert.equal(n.dare.E, '');
+        assert.deepEqual(n.matrix.top_left, ['4', 'x']);
+        assert.equal(n.grounding.hojas.accion, '4');
+        assert.equal(n.grounding.radio.broadcast, '9');
+        assert.deepEqual(n.grounding.radio.snippets, ['frase']);
+        assert.equal(n.diana.length, 1);
+        assert.equal(n.diana[0].x, 150);
+        assert.equal(n.smart.S, '4');
+    });
+
+    it('una sesión válida sobrevive intacta a exportar y cargar', () => {
+        const s = normalizeSession({ weather: ['Niebla'], thoughts: [{ text: 'No puedo' }], evitacion: [{ tipo: 'a', alivio: 'b', costo: 'c' }] });
+        const copy = JSON.parse(JSON.stringify(s));
+        assert.deepEqual(JSON.parse(JSON.stringify(normalizeSession(copy))), copy);
+    });
+
+    it('hasSessionContent distingue una sesión vacía de una con trabajo', () => {
+        assert.equal(hasSessionContent(getDefaultSession()), false);
+        const s = getDefaultSession();
+        s.matrix.top_right.push('Mi hija');
+        assert.equal(hasSessionContent(s), true);
     });
 });

@@ -41,10 +41,11 @@
     <div id="app">
         <!-- Application Content will be injected here -->
         <header class="app-bar">
-            <h1 class="brand">ACT In-Session</h1>
+            <button type="button" id="btn-back" class="btn-icon" aria-label="Volver" title="Volver" hidden><i data-lucide="arrow-left"></i></button>
+            <div id="bar-title"><h1 class="brand">ACT In-Session</h1></div>
             <div class="app-bar__actions">
                 <button type="button" id="btn-sos" aria-label="Abrir SOS: herramientas de anclaje" title="SOS · Anclaje">SOS</button>
-                <button type="button" id="theme-toggle" class="btn-ghost btn-icon" aria-label="Cambiar entre tema claro y oscuro" title="Cambiar tema"><i data-lucide="sun-medium"></i></button>
+                <button type="button" id="btn-menu" class="btn-icon" aria-label="Menú de sesión" title="Menú de sesión" aria-haspopup="dialog"><i data-lucide="ellipsis-vertical"></i></button>
             </div>
         </header>
 
@@ -62,6 +63,9 @@
     <script src="app.js" type="module"></script>
     <script>
         if ('serviceWorker' in navigator) {
+            // Only the tab where someone pressed "Actualizar" reloads: neither the
+            // first visit nor another tab should lose the screen it is on.
+            let updateRequested = false;
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('service-worker.js')
                     .then(reg => {
@@ -75,6 +79,9 @@
                                 <button class="btn-ghost btn-icon" id="btn-sw-dismiss" aria-label="Cerrar aviso">✕</button>
                             `;
                             banner.querySelector('#btn-sw-reload')?.addEventListener('click', () => {
+                                // Already activated from another tab: no controllerchange will come.
+                                if (worker.state === 'activated') { window.location.reload(); return; }
+                                updateRequested = true;
                                 worker.postMessage({ type: 'SKIP_WAITING' });
                             });
                             banner.querySelector('#btn-sw-dismiss')?.addEventListener('click', () => {
@@ -99,12 +106,9 @@
                     })
                     .catch(err => console.log('SW failed', err));
 
-                // On the very first visit there is no previous controller: the worker
-                // taking over must not reload the page under a session in progress.
-                let refreshing = !navigator.serviceWorker.controller;
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (!refreshing) {
-                        refreshing = true;
+                    if (updateRequested) {
+                        updateRequested = false;
                         window.location.reload();
                     }
                 });

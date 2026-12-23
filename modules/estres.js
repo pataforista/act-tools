@@ -11,7 +11,9 @@
  */
 
 import { state, saveState } from '../core/state.js';
-import { renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, showToast } from '../ui/utils.js';
+import { modules } from '../data/config.js';
+import { setBar } from '../ui/shell.js';
+import { showToast, dismissToast, confirmDialog } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 const CAPACITY = { small: 1.3, medium: 1.0, large: 0.75 };
@@ -102,34 +104,21 @@ function buildCupSVG(rawLoad, size) {
     `;
 }
 
-export function renderEstresModule(container, config, { renderHome }) {
+export function renderEstresModule(container) {
     const est = state.persistence.estres;
     let activeTab = 'carga';
     let responseDraft = '';
     let loadDraft = '';
 
-    const guide = renderGuideBadge({
-        trigger: 'El paciente describe acumulación de estrés o intenta «vaciar» su malestar. Útil para separar la carga (lo que está) de la respuesta (lo que hace con ella).',
-        intro: 'Este vaso muestra lo que llevas ahora. No vamos a vaciarlo luchando. Vamos a mirar qué haces con la carga, y si eso te acerca o te aleja de lo que importa.',
-        questions: [
-            '¿Qué estás llevando ahora mismo?',
-            'Cuando aparece la presión, ¿qué haces? ¿Te acerca o te aleja?',
-            'Con el vaso así, ¿qué movimiento pequeño es posible?'
-        ],
-        abort: 'El paciente busca cómo bajar el nivel, o elige «amplio» para que el vaso se vea menos lleno. Nombrar la agenda de control y volver a la disposición. Si la carga se puede resolver (una deuda, un conflicto), eso también es acción: hablarlo.'
-    });
-
+    setBar(modules.find(m => m.id === 'estres'));
     container.innerHTML = `
-        <div class="module-view animate-slide-up">
-            ${renderModuleHeader(config)}
+        <div class="module-view">
             <div class="tool-content">
-                ${guide}
+                <p class="tool-intro">El agua es lo que llevas encima. El vaso es el espacio que tienes para llevarlo.</p>
                 <div id="estres-body"></div>
             </div>
         </div>
     `;
-    attachHeaderEvents(renderHome);
-    attachGuideBadgeEvents(container);
     const body = container.querySelector('#estres-body');
 
     const statusText = () => {
@@ -155,7 +144,7 @@ export function renderEstresModule(container, config, { renderHome }) {
                             <button type="button" class="btn-toggle ${est.cupSize === size ? 'active' : ''}" data-size="${size}" aria-pressed="${est.cupSize === size}">${label}</button>
                         `).join('')}
                     </div>
-                    ${est.load.length ? '<p class="hint">La carga es la misma. Cambia el espacio.</p>' : ''}
+                    ${est.load.length ? '<p class="hint">El agua es la misma. Cambia el vaso.</p>' : ''}
                 </div>
             </div>
 
@@ -176,7 +165,7 @@ export function renderEstresModule(container, config, { renderHome }) {
     };
 
     const cargaTab = () => `
-        <p class="hint">Nombrar lo que llevas es hacer contacto con ello, no cargar más.</p>
+        <p class="hint">Ponerle nombre no lo hace más pesado: ya lo llevabas.</p>
         ${est.load.length ? `
             <p class="field-label">En el vaso. Toca el peso para cambiarlo.</p>
             <div class="chip-list">
@@ -206,7 +195,7 @@ export function renderEstresModule(container, config, { renderHome }) {
     const respuestasTab = (toward, away) => {
         const group = (title, arr, dir) => `
             <div class="response-group response-group--${dir}">
-                <h5>${title}</h5>
+                <h3>${title}</h3>
                 ${arr.length ? `<ul class="row-list">${arr.map(r => `
                     <li class="row-item"><span>${esc(r.text)}</span>
                         <button type="button" class="item-remove-btn" data-remove-resp="${est.responses.indexOf(r)}" aria-label="Quitar ${esc(r.text)}">×</button>
@@ -225,7 +214,7 @@ export function renderEstresModule(container, config, { renderHome }) {
             <p class="hint">¿De lo que importa, o hacia lo que importa? Ninguna de las dos vacía el vaso.</p>
             ${group('Me aleja', away, 'away')}
             ${group('Me acerca', toward, 'toward')}
-            ${toward.length && est.load.length ? '<p class="tool-intro">El vaso sigue con su carga, y te mueves hacia lo que importa.</p>' : ''}
+            ${toward.length && est.load.length ? '<p class="tool-intro">El vaso sigue igual de lleno, y aun así te mueves hacia lo que te importa.</p>' : ''}
         `;
     };
 
@@ -286,8 +275,10 @@ export function renderEstresModule(container, config, { renderHome }) {
             renderInner('#estres-resp-input');
         });
 
-        on('#btn-estres-reset', () => {
-            if (!confirm('¿Reiniciar el ejercicio? Se borran la carga y las respuestas.')) return;
+        on('#btn-estres-reset', async () => {
+            const ok = await confirmDialog({ title: '¿Reiniciar el ejercicio?', text: 'Se borran la carga y las respuestas del vaso.', accept: 'Reiniciar' });
+            if (!ok) return;
+            dismissToast();
             est.load.length = 0;
             est.responses.length = 0;
             responseDraft = loadDraft = '';

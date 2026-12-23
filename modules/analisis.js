@@ -4,32 +4,15 @@
 
 import { state, saveState } from '../core/state.js';
 import { MATRIX_QUADRANTS, MATRIX_ORDER } from '../data/config.js';
-import {
-    renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs, focusInput, showToast
-} from '../ui/utils.js';
+import { focusInput, showToast } from '../ui/utils.js';
+import { renderToolModule } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-export function renderAnalisisModule(container, module, { renderHome }) {
-    const tools = [
-        { id: 'matrix', title: 'Matriz ACT', icon: 'layout-grid', render: renderMatrixTool },
-        { id: 'costo', title: 'Coste de evitar', icon: 'scale', render: renderEvitacionTool }
-    ];
-    let activeToolId = 'matrix';
-
-    const render = () => {
-        container.innerHTML = `
-            <div class="module-view animate-slide-up">
-                ${renderModuleHeader(module)}
-                ${renderToolTabs(tools, activeToolId)}
-                <div id="tool-container"></div>
-            </div>
-        `;
-        attachHeaderEvents(renderHome);
-        attachToolTabs(container, (id) => { activeToolId = id; render(); });
-        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
-        if (window.lucide) lucide.createIcons();
-    };
-    render();
+export function renderAnalisisModule(container, tool) {
+    renderToolModule(container, 'analisis', {
+        matrix: renderMatrixTool,
+        costo: renderEvitacionTool
+    }, tool);
 }
 
 function renderMatrixTool(container) {
@@ -37,28 +20,16 @@ function renderMatrixTool(container) {
     let moving = null; // { qid, idx } — the item waiting for a new quadrant
     const matrix = state.persistence.matrix;
 
-    const guide = renderGuideBadge({
-        trigger: 'Decisiones difíciles o conductas repetidas cuya función no está clara.',
-        intro: 'Vamos a repartir lo que pasa en cuatro lugares: lo que se ve por fuera y lo que ocurre dentro; lo que haces para alejarte del malestar y lo que te acerca a lo que importa.',
-        questions: [
-            '¿Quién o qué te importa en esta situación?',
-            '¿Qué aparece dentro que se pone en medio?',
-            '¿Qué se te vería hacer para alejarte de eso? ¿Y para acercarte a quien o a lo que importa?'
-        ],
-        abort: 'La Matriz se vuelve una lista de conductas buenas y malas. La misma conducta puede servir un día para alejarse del malestar y otro para acercarse a lo que importa: preguntar para qué sirvió esa vez.'
-    });
-
     const internalRender = () => {
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">${moving
-                ? `¿Dónde va «${esc(matrix[moving.qid][moving.idx])}»? Toca un cuadrante.`
-                : 'Escribe algo y toca el cuadrante donde va.'}</p>
+                ? `¿Dónde va «${esc(matrix[moving.qid][moving.idx])}»? Toca un cuadro.`
+                : 'Escribe algo que piensas, sientes o haces, y toca el cuadro donde va.'}</p>
 
                 ${moving ? '<button type="button" class="btn-ghost btn-small btn-block" id="btn-cancel-move">Dejarlo donde estaba</button>' : `
                 <label for="matrix-item-input" class="sr-only">Lo que quieres ubicar</label>
-                <input type="text" id="matrix-item-input" class="input-field" placeholder="Pensamiento, emoción, valor o conducta" value="${esc(draft)}" autocomplete="off">
+                <input type="text" id="matrix-item-input" class="input-field" placeholder="Por ejemplo: miedo a fallar" value="${esc(draft)}" autocomplete="off">
                 `}
 
                 <div class="matrix-axis" aria-hidden="true"><span>← Alejarme del malestar</span><span>Acercarme a lo que importa →</span></div>
@@ -87,7 +58,7 @@ function renderMatrixTool(container) {
                 </div>
             </div>
         `;
-        attachGuideBadgeEvents(container);
+        window.lucide?.createIcons();
 
         const input = document.getElementById('matrix-item-input');
         input?.addEventListener('input', () => { draft = input.value; });
@@ -132,6 +103,7 @@ function renderMatrixTool(container) {
                     actionLabel: 'Deshacer',
                     onAction: () => {
                         matrix[qid].splice(idx, 0, removed);
+                        moving = null; // its index no longer points at the same item
                         saveState();
                         if (container.isConnected) internalRender();
                     }
@@ -159,22 +131,10 @@ function renderEvitacionTool(container) {
         { label: 'Sustancias u otras', hint: 'Para no sentir, uso ' }
     ];
 
-    const guide = renderGuideBadge({
-        trigger: 'El paciente describe estrategias repetidas para no sentir. Útil para que mire, desde su propia experiencia, qué ha dado el control del malestar a largo plazo.',
-        intro: 'No vamos a juzgar lo que haces para aliviarte. Vamos a mirar qué te da pronto y qué te ha costado con el tiempo.',
-        questions: [
-            '¿Qué te da en el momento?',
-            '¿Qué te ha costado en tiempo, energía o cercanía con lo que importa?',
-            'Después de todo lo que has intentado, ¿qué te dice tu experiencia?'
-        ],
-        abort: 'El paciente entra en autocrítica («qué mal lo hago»). Es comprensible haberlo intentado: volver a mirar coste y beneficio, sin culpa.'
-    });
-
     const internalRender = (focusId) => {
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
-                <p class="tool-intro">Lo que haces para no sentir: qué te da y qué te cuesta.</p>
+                <p class="tool-intro">Lo que haces para no sentirte mal: qué te da en el momento y qué te cuesta después.</p>
 
                 <section class="panel form-panel">
                     <div class="chip-list">
@@ -185,14 +145,14 @@ function renderEvitacionTool(container) {
                         <input type="text" id="evit-tipo" class="input-field" value="${esc(draft.tipo)}" autocomplete="off">
                     </div>
                     <div class="property-group">
-                        <label for="evit-alivio">¿Qué te da a corto plazo?</label>
+                        <label for="evit-alivio">¿Qué te da en el momento?</label>
                         <input type="text" id="evit-alivio" class="input-field" value="${esc(draft.alivio)}" autocomplete="off">
                     </div>
                     <div class="property-group">
-                        <label for="evit-costo">¿Qué te cuesta a largo plazo?</label>
+                        <label for="evit-costo">¿Qué te cuesta con el tiempo?</label>
                         <input type="text" id="evit-costo" class="input-field" value="${esc(draft.costo)}" autocomplete="off">
                     </div>
-                    <button type="button" id="btn-add-evit" class="btn-primary">Poner en la balanza</button>
+                    <button type="button" id="btn-add-evit" class="btn-primary">Ver los dos lados</button>
                 </section>
 
                 ${list.map((e, i) => `
@@ -202,15 +162,14 @@ function renderEvitacionTool(container) {
                             <button type="button" class="item-remove-btn btn-del-evit" data-idx="${i}" aria-label="Quitar ${esc(e.tipo) || 'este registro'}">×</button>
                         </div>
                         <dl>
-                            <div><dt>Corto plazo</dt><dd>${esc(e.alivio) || '—'}</dd></div>
-                            <div><dt>Largo plazo</dt><dd>${esc(e.costo) || '—'}</dd></div>
+                            <div><dt>En el momento</dt><dd>${esc(e.alivio) || '—'}</dd></div>
+                            <div><dt>Con el tiempo</dt><dd>${esc(e.costo) || '—'}</dd></div>
                         </dl>
                     </article>
                 `).join('')}
-                ${list.length ? '<p class="tool-intro">Mirando los dos lados, ¿qué te dice tu experiencia?</p>' : ''}
+                ${list.length ? '<p class="tool-intro">Mirando los dos lados, ¿qué notas?</p>' : ''}
             </div>
         `;
-        attachGuideBadgeEvents(container);
         if (focusId) {
             const el = document.getElementById(focusId);
             el.focus({ preventScroll: true });
@@ -248,7 +207,7 @@ function renderEvitacionTool(container) {
                 const [removed] = list.splice(idx, 1);
                 saveState();
                 internalRender();
-                showToast('Quitado de la balanza', {
+                showToast('Quitado', {
                     actionLabel: 'Deshacer',
                     onAction: () => {
                         list.splice(idx, 0, removed);

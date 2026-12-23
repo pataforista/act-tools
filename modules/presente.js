@@ -4,36 +4,18 @@
 
 import { state, saveState } from '../core/state.js';
 import {
-    renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs,
-    renderGrounding, attachGrounding, focusInput, prefersReducedMotion, showToast
+    renderGrounding, attachGrounding, focusInput, findRoom, prefersReducedMotion, showToast
 } from '../ui/utils.js';
 import { skyScenery } from '../ui/arte.js';
+import { renderToolModule } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-export function renderPresenteModule(container, module, { renderHome, initialTool } = {}) {
-    const tools = [
-        { id: 'stop', title: 'STOP', icon: 'octagon', process: 'presente', render: renderSTOPTool },
-        { id: 'sentidos', title: '5 Sentidos', icon: 'hand', process: 'presente', render: render5SentidosTool },
-        { id: 'cielo', title: 'Cielo y Clima', icon: 'cloud', process: 'yo', render: renderCieloYClimaTool }
-    ];
-
-    let activeToolId = tools.some(t => t.id === initialTool) ? initialTool : 'stop';
-
-    const render = () => {
-        container.innerHTML = `
-            <div class="module-view animate-slide-up">
-                ${renderModuleHeader(processOf(tools, activeToolId, module))}
-                ${renderToolTabs(tools, activeToolId)}
-                <div id="tool-container"></div>
-            </div>
-        `;
-        attachHeaderEvents(renderHome);
-        attachToolTabs(container, (id) => { activeToolId = id; render(); });
-        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
-        if (window.lucide) lucide.createIcons();
-    };
-
-    render();
+export function renderPresenteModule(container, tool) {
+    renderToolModule(container, 'presente', {
+        stop: renderSTOPTool,
+        sentidos: render5SentidosTool,
+        cielo: renderCieloYClimaTool
+    }, tool);
 }
 
 // Only that the practice happened, so the summary can show it. Never how many
@@ -51,7 +33,7 @@ function renderSTOPTool(container) {
     // cambiarla" and turns contact with the present into a relaxation drill.
     const steps = [
         {
-            title: 'S · Detente',
+            title: 'S · Stop: detente',
             body: '<p class="step-text">Suelta lo que estabas haciendo. Por un momento no hay nada que resolver.</p>',
             next: 'Sigo'
         },
@@ -77,7 +59,7 @@ function renderSTOPTool(container) {
             next: 'Sigo'
         },
         {
-            title: 'P · Procede',
+            title: 'P · Prosigue',
             body: `
                 <div class="step-fields">
                     <label for="stop-proceed">Con esto presente, ¿hacia dónde eliges dar el siguiente paso?</label>
@@ -88,17 +70,6 @@ function renderSTOPTool(container) {
         }
     ];
 
-    const guide = renderGuideBadge({
-        trigger: 'Activación alta o reacción en automático: el paciente responde antes de notar qué está pasando.',
-        intro: 'Vamos a hacer una pausa corta. No para calmarte: para ver qué hay aquí antes de dar el siguiente paso.',
-        questions: [
-            '¿Qué estaba pasando justo antes de detenernos?',
-            '¿Qué notas en el cuerpo? ¿Y en la mente?',
-            'Con todo eso aquí, ¿qué eliges hacer ahora?'
-        ],
-        abort: 'El paciente comprueba si «ya se calmó» o usa la pausa para no sentir. Nombrarlo y volver a lo que está notando.'
-    });
-
     let current = 0;
     const notes = { body: '', mind: '', proceed: '' };
 
@@ -107,7 +78,7 @@ function renderSTOPTool(container) {
         const s = steps[current];
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
+                <p class="tool-intro">Una pausa corta para ver qué hay antes de seguir.</p>
                 <div class="step-dots" aria-hidden="true">
                     ${steps.map((_, i) => `<span class="${i <= current ? 'on' : ''}"></span>`).join('')}
                 </div>
@@ -115,7 +86,7 @@ function renderSTOPTool(container) {
                     ${done ? `
                         <h3 tabindex="-1">Nota que sigues aquí</h3>
                         ${notes.proceed.trim() ? `<p class="step-text">Elegiste: ${esc(notes.proceed.trim())}</p>` : '<p class="step-text">Lo que apareció puede seguir presente mientras das el siguiente paso.</p>'}
-                        <button type="button" class="btn-ghost" id="stop-restart">Volver al inicio</button>
+                        <button type="button" class="btn-ghost" id="stop-restart">Repetir</button>
                     ` : `
                         <h3 tabindex="-1">${s.title}</h3>
                         ${s.body}
@@ -127,7 +98,6 @@ function renderSTOPTool(container) {
                 </section>
             </div>
         `;
-        attachGuideBadgeEvents(container);
         if (moveFocus) container.querySelector('.step-card h3')?.focus({ preventScroll: true });
 
         container.querySelectorAll('[data-note]').forEach(el => {
@@ -161,17 +131,6 @@ export function render5SentidosTool(container) {
         { count: 2, item: 'olores que puedes notar', icon: 'wind' },
         { count: 1, item: 'sabor o sensación en la boca', icon: 'smile' }
     ];
-    const guide = renderGuideBadge({
-        trigger: 'El paciente está absorto en la rumiación, la abstracción o una desconexión leve, y pierde contacto con la sala.',
-        intro: 'Vamos a sumar lo que hay alrededor a lo que ya estás sintiendo. No para taparlo: para que las dos cosas quepan aquí.',
-        questions: [
-            '¿Qué hay aquí, además de lo que estabas pensando?',
-            '¿Sigue ahí lo que sentías mientras notas esto otro?',
-            '¿Qué podemos hacer ahora, desde aquí?'
-        ],
-        abort: 'El paciente lo usa para distraerse de lo que siente, o la desconexión aumenta. Dejar el ejercicio y volver al contacto directo con el clínico.'
-    });
-
     const q = (sel) => container.querySelector(sel);
     const answers = senses.map(() => []);
     let current = 0;
@@ -181,7 +140,7 @@ export function render5SentidosTool(container) {
         const s = senses[current];
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
+                <p class="tool-intro">Lo que hay alrededor, además de lo que ya sientes.</p>
                 <div class="step-dots" aria-hidden="true">
                     ${senses.map((_, i) => `<span class="${i <= current ? 'on' : ''}"></span>`).join('')}
                 </div>
@@ -189,7 +148,7 @@ export function render5SentidosTool(container) {
                     ${done ? `
                         <h3 tabindex="-1">Nota que sigues aquí</h3>
                         <p class="step-text">Lo que sentías puede seguir presente, junto con la sala, los sonidos y tu cuerpo.</p>
-                        <button type="button" class="btn-ghost" data-act="restart">Volver al inicio</button>
+                        <button type="button" class="btn-ghost" data-act="restart">Repetir</button>
                     ` : `
                         <div class="sense-count"><i data-lucide="${s.icon}"></i>${s.count}</div>
                         <h3 tabindex="-1">${s.item}</h3>
@@ -211,7 +170,7 @@ export function render5SentidosTool(container) {
                 </section>
             </div>
         `;
-        attachGuideBadgeEvents(container);
+        window.lucide?.createIcons();
         if (moveFocus) q('.step-card h3')?.focus({ preventScroll: true });
 
         const input = q('[data-act="input"]');
@@ -239,40 +198,21 @@ export function render5SentidosTool(container) {
     internalRender();
 }
 
-// Of a few random spots above the hills, the one farthest from the other clouds:
-// two emotions on top of each other cannot be read.
-function openSky(clouds) {
-    const spots = Array.from({ length: 24 }, () => ({ x: 4 + Math.random() * 48, y: 8 + Math.random() * 50 }));
-    const room = (s) => Math.min(...clouds.map(c => Math.hypot((s.x - c.x) / 2, s.y - c.y)));
-    return spots.reduce((best, s) => (room(s) > room(best) ? s : best));
-}
-
 function renderCieloYClimaTool(container) {
     // Automatic day/night based on system hour
     const hour = new Date().getHours();
     const isNight = hour < 6 || hour >= 19;
 
-    const guide = renderGuideBadge({
-        trigger: 'Confusión identitaria o fusión con estados emocionales intensos ("soy mi ansiedad", "soy así"). Útil para trabajar Yo Observador.',
-        intro: 'Imagina que eres el cielo. Los pensamientos y emociones son el clima: pueden ser tormentas o días soleados. El cielo no cambia aunque haya tormenta. ¿Puedes notar quién está observando todo esto?',
-        questions: [
-            '¿Quién está notando estas nubes?',
-            '¿El cielo cambió, o solo cambió el clima?',
-            '¿Hay espacio para la tormenta sin que tú seas la tormenta?'
-        ],
-        abort: 'El paciente usa la metáfora para disociarse o evitar sentir. Si nota que "se va" en lugar de observar, detener y volver a anclar en sensaciones del cuerpo.'
-    });
-
     const internalRender = () => {
+        const typed = container.querySelector('#weather-input')?.value || ''; // half-written text survives
         window.anime?.remove?.(container.querySelectorAll('.cloud-item'));
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
-                <p class="tool-intro">Tú eres el cielo. Esto es el clima.</p>
+                <p class="tool-intro">Imagina que eres el cielo. Lo que piensas y sientes es el clima.</p>
 
                 <div class="input-row">
                     <label for="weather-input" class="sr-only">Pensamiento o emoción</label>
-                    <input type="text" id="weather-input" class="input-field" placeholder="Pensamiento o emoción" autocomplete="off">
+                    <input type="text" id="weather-input" class="input-field" placeholder="Pensamiento o emoción" value="${esc(typed)}" autocomplete="off">
                     <button type="button" id="btn-add-weather" class="btn-primary">Al cielo</button>
                 </div>
 
@@ -288,14 +228,13 @@ function renderCieloYClimaTool(container) {
                 </div>
 
                 ${renderGrounding('cielo', [
-                    '¿Dónde aparece este clima en tu vida cotidiana?',
-                    '¿Qué notaste al observar desde el cielo?',
+                    '¿Cuándo aparece este clima en tu día a día?',
+                    '¿Qué notaste al mirarlo desde el cielo?',
                     'Con este clima presente, ¿qué eliges hacer?'
                 ])}
             </div>
         `;
 
-        attachGuideBadgeEvents(container);
         attachGrounding('cielo');
 
         if (!prefersReducedMotion()) {
@@ -314,9 +253,15 @@ function renderCieloYClimaTool(container) {
         const addWeather = () => {
             const text = input.value.trim();
             if (!text) { input.focus(); return; }
-            state.persistence.weather.push({ text, ...openSky(state.persistence.weather) });
-            saveState();
+            state.persistence.weather.push({ text, x: 4, y: 8 });
+            input.value = '';
             internalRender();
+            const clouds = [...container.querySelectorAll('.cloud-item')];
+            const added = clouds.pop();
+            // Clear of the caption, and with room at the top for the puffs of the cloud.
+            const taken = [...clouds, container.querySelector('.scene-caption')];
+            Object.assign(state.persistence.weather.at(-1), findRoom(added.parentElement, added, taken, { x: [4, 55], y: [8, 66] }));
+            saveState();
             focusInput(document.getElementById('weather-input'));
         };
         document.getElementById('btn-add-weather').addEventListener('click', addWeather);

@@ -54,17 +54,24 @@ export function extractSession(parsed) {
     return raw;
 }
 
-// Lee un archivo .json y carga su sesión en la app. Devuelve una promesa.
-export function importSessionFromFile(file) {
+// Lee un archivo .json y carga su sesión en la app. `confirmReplace` se consulta
+// solo si el archivo es válido. La promesa da false si la persona cancela.
+export function importSessionFromFile(file, confirmReplace = () => true) {
     return new Promise((resolve, reject) => {
         if (!file) return reject(new Error('No se seleccionó ningún archivo.'));
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
             try {
-                const parsed = JSON.parse(reader.result);
+                let parsed;
+                try {
+                    parsed = JSON.parse(reader.result);
+                } catch {
+                    throw new Error('El archivo no es un .json válido.');
+                }
                 const session = extractSession(parsed);
+                if (!await confirmReplace()) return resolve(false);
                 loadSessionData(session);
-                resolve();
+                resolve(true);
             } catch (e) {
                 reject(e);
             }

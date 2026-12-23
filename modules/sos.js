@@ -7,7 +7,7 @@
  */
 
 import { render5SentidosTool } from './presente.js';
-import { renderToolTabs, attachToolTabs, renderGuideBadge, attachGuideBadgeEvents, prefersReducedMotion } from '../ui/utils.js';
+import { renderToolTabs, attachToolTabs, prefersReducedMotion } from '../ui/utils.js';
 
 const PHASES = ['Inhala', 'Sostén', 'Exhala', 'Sostén'];
 const PATTERNS = {
@@ -16,8 +16,8 @@ const PATTERNS = {
     relax: { label: 'Sin pausas', detail: 'inhala 4 · exhala 6', times: [4, 0, 6, 0] }
 };
 
-/** Renders the screen and returns a cleanup function that stops its timers. */
-export function renderSOSModule(container, { navigateToHome }) {
+/** Fills the SOS dialog and returns a cleanup function that stops its timers. */
+export function renderSOSModule(container) {
     const tools = [
         { id: 'breathing', title: 'Respiración', icon: 'wind' },
         { id: '54321', title: '5-4-3-2-1', icon: 'hand' }
@@ -29,18 +29,17 @@ export function renderSOSModule(container, { navigateToHome }) {
     const render = () => {
         stopBreathing();
         container.innerHTML = `
-            <div class="module-view animate-scale-in">
-                <header class="tool-header" style="--module-color: var(--color-danger);">
-                    <button type="button" class="btn-ghost btn-icon" id="btn-close-sos" aria-label="Cerrar SOS y volver">←</button>
-                    <i data-lucide="anchor" class="tool-header__icon"></i>
-                    <h2 class="tool-title">SOS · Anclaje</h2>
+            <div class="module-view">
+                <header class="sheet-head">
+                    <h2 id="sos-title">SOS · Anclaje</h2>
+                    <button type="button" class="btn-ghost btn-icon" id="btn-close-sos" aria-label="Cerrar SOS y volver"><i data-lucide="x"></i></button>
                 </header>
-                <p class="hint sos-note">Para sostener el contacto en sesión. No evalúa riesgo ni sustituye el protocolo de crisis del clínico.</p>
+                <p class="hint sos-note">Para seguir aquí cuando algo se siente demasiado fuerte. No evalúa riesgo ni sustituye el protocolo de crisis del clínico.</p>
                 ${renderToolTabs(tools, activeTool)}
                 <div id="sos-tool-container"></div>
             </div>
         `;
-        container.querySelector('#btn-close-sos').addEventListener('click', navigateToHome);
+        container.querySelector('#btn-close-sos').addEventListener('click', () => container.close());
         attachToolTabs(container, (id) => { activeTool = id; render(); });
 
         const target = container.querySelector('#sos-tool-container');
@@ -53,17 +52,7 @@ export function renderSOSModule(container, { navigateToHome }) {
         let pattern = 'relax';
         target.innerHTML = `
             <div class="tool-content">
-                ${renderGuideBadge({
-                    trigger: 'Activación muy alta que impide seguir la conversación.',
-                    intro: 'La emoción puede quedarse. Vamos a darle a tu atención un lugar donde apoyarse mientras está aquí.',
-                    questions: [
-                        '¿Qué emoción está aquí mientras respiras?',
-                        '¿Dónde notas el aire?',
-                        '¿Qué más hay en la sala, además de esto?'
-                    ],
-                    abort: 'Mareo, hormigueo o más angustia al seguir el ritmo; o el paciente respira para que la emoción se vaya. Soltar el conteo y pasar a 5-4-3-2-1 o a la conversación.'
-                })}
-                <p class="tool-intro">Un ritmo donde apoyar la atención. La emoción puede seguir aquí.</p>
+                <p class="tool-intro">Sigue el círculo con tu respiración. Lo que sientes puede seguir aquí.</p>
                 <div class="breath-stage">
                     <div class="breath-guide" id="sos-breathing-circle"></div>
                     <div class="breath-phase" id="phase-text"></div>
@@ -75,7 +64,6 @@ export function renderSOSModule(container, { navigateToHome }) {
                 <p class="hint hint--center">Si te mareas, suelta el ritmo y respira como te salga.</p>
             </div>
         `;
-        attachGuideBadgeEvents(target);
         const circle = target.querySelector('#sos-breathing-circle');
         const phaseText = target.querySelector('#phase-text');
         const still = prefersReducedMotion();
@@ -112,6 +100,5 @@ export function renderSOSModule(container, { navigateToHome }) {
     }
 
     render();
-    container.querySelector('#btn-close-sos')?.focus({ preventScroll: true });
     return stopBreathing;
 }

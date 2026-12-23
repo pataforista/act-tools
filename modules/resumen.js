@@ -1,28 +1,29 @@
 /**
- * ACT In-Session - Resumen & History Module
+ * ACT In-Session - Resumen y Hoja del consultante
  */
 
-import { state, resetSession } from '../core/state.js';
+import { state } from '../core/state.js';
 import { exportSessionToFile } from '../core/sessionio.js';
 import { showToast } from '../ui/utils.js';
 import { FEAR_LABELS, DARE_LABELS, MATRIX_QUADRANTS } from '../data/config.js';
 import { weightLabel } from './estres.js';
+import { setBar } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 const GROUNDING_TOOLS = [
     { key: 'visualizador', label: 'Visualizador de Pensamientos' },
     { key: 'hojas', label: 'Hojas en el Arroyo' },
-    { key: 'radio', label: 'Radio Doom & Gloom' },
+    { key: 'radio', label: 'Radio de la mente' },
     { key: 'lucha', label: 'Interruptor de la Lucha' },
     { key: 'cielo', label: 'Cielo y Clima' }
 ];
 
-const PASO_LABELS = { area: 'Área de valor', accion: 'Paso mínimo', disposicion: 'Disposición', cuando: 'Cuándo' };
+const PASO_LABELS = { area: 'Parte de su vida', accion: 'Paso mínimo', disposicion: 'Lo que puede incomodar', cuando: 'Cuándo' };
 // Legacy labels kept so archived sessions still render.
 const SMART_LABELS = { S: 'Específica', M: 'Medible', A: 'Alcanzable', R: 'Relevante', T: 'Tiempo' };
 const DOTS_LABELS = { D: 'Distracción', O: 'Otros', T: 'Pensamiento', S: 'Sustancias' };
 const MATRIX_LABELS = Object.fromEntries(Object.entries(MATRIX_QUADRANTS).map(([id, q]) => [id, q.label]));
-const GROUNDING_FIELD_LABELS = { contexto: 'Contexto', aprendizaje: 'Aprendizaje', accion: 'Acción' };
+const GROUNDING_FIELD_LABELS = { contexto: 'Cuándo aparece', aprendizaje: 'Qué notó', accion: 'Qué elige hacer' };
 
 function groundingFilledCount(entry) {
     if (!entry) return 0;
@@ -109,10 +110,20 @@ function renderGroundingSection(p) {
     if (!blocks.length) return '';
     return `
         <section class="panel">
-            <h3 class="panel-title">Aterrizaje clínico</h3>
+            <h3 class="panel-title">Cierre de los ejercicios</h3>
             ${blocks.join('')}
         </section>
     `;
+}
+
+/** What was written on the Radio, for both the screen and the copied text. */
+function radioLines(p) {
+    const r = p.grounding?.radio || {};
+    return [
+        ...(filledText(r.broadcast) ? [['Lo que dice la voz', r.broadcast]] : []),
+        ...(filledText(r.defusedText) ? [['Cómo suena ahora', r.defusedText]] : []),
+        ...(Array.isArray(r.snippets) ? r.snippets : []).filter(filledText).map(s => ['Frase guardada', s])
+    ];
 }
 
 function renderSummarySections(p) {
@@ -123,8 +134,10 @@ function renderSummarySections(p) {
     sections.push(listSection('Pensamientos Externalizados',
         (p.thoughts || []).map(thoughtText).map(esc).filter(Boolean)));
 
+    sections.push(listSection('Radio de la mente', radioLines(p).map(([l, t]) => `<strong>${l}:</strong> ${esc(t)}`)));
+
     sections.push(listSection('Clima Observado',
-        (p.weather || []).map(w => esc(w.text || w)).filter(Boolean)));
+        (p.weather || []).map(w => esc(w.text ?? w)).filter(Boolean)));
 
     const dianaSet = markedAreas(p).map(d => esc(d.label));
     sections.push(listSection('Valores · Áreas marcadas en la Diana', dianaSet));
@@ -148,7 +161,7 @@ function renderSummarySections(p) {
     if (fearItems.length || dareItems.length) {
         sections.push(`
             <section class="panel">
-                <h3 class="panel-title">Barreras y Dirección · FEAR → DARE</h3>
+                <h3 class="panel-title">Lo que frena y hacia dónde · FEAR → DARE</h3>
                 ${fearItems.length ? `<p class="dir-label dir-label--away">Barreras (FEAR)</p><ul class="plain-list">${fearItems.map(i => `<li>${i}</li>`).join('')}</ul>` : ''}
                 ${dareItems.length ? `<p class="dir-label dir-label--toward">Dirección (DARE)</p><ul class="plain-list">${dareItems.map(i => `<li>${i}</li>`).join('')}</ul>` : ''}
             </section>
@@ -167,10 +180,10 @@ function renderSummarySections(p) {
         const evitItems = p.evitacion.map(e => {
             const detail = [];
             if ((e.alivio || '').trim()) detail.push(`alivio: ${esc(e.alivio)}`);
-            if ((e.costo || '').trim()) detail.push(`coste: ${esc(e.costo)}`);
+            if ((e.costo || '').trim()) detail.push(`costo: ${esc(e.costo)}`);
             return `<strong>${esc((e.tipo || '').trim() || 'Evitación')}</strong>${detail.length ? ' — ' + detail.join(' · ') : ''}`;
         });
-        sections.push(listSection('Análisis · Coste de la evitación', evitItems));
+        sections.push(listSection('Análisis · Costo de evitar', evitItems));
     } else if (p.dots) {
         const dotsItems = Object.entries(p.dots).filter(([, v]) => (v || '').trim()).map(([k, v]) => `<strong>${DOTS_LABELS[k] || k}:</strong> ${esc(v)}`);
         sections.push(listSection('Análisis · DOTS (evitación)', dotsItems));
@@ -212,7 +225,7 @@ function buildSummaryText(p) {
     const g = p.grounding || {};
     const grounded = GROUNDING_TOOLS.filter(t => groundingFilledCount(g[t.key]) > 0);
     if (grounded.length) {
-        lines.push('ATERRIZAJE CLÍNICO');
+        lines.push('CIERRE DE LOS EJERCICIOS');
         grounded.forEach(t => {
             lines.push(`  ${t.label}:`);
             ['contexto', 'aprendizaje', 'accion'].forEach(k => {
@@ -225,7 +238,10 @@ function buildSummaryText(p) {
     const thoughts = (p.thoughts || []).map(thoughtText).filter(Boolean);
     if (thoughts.length) { lines.push('PENSAMIENTOS EXTERNALIZADOS', ...thoughts.map(t => `  - ${t}`), ''); }
 
-    const weather = (p.weather || []).map(w => w.text || w).filter(Boolean);
+    const radio = radioLines(p);
+    if (radio.length) { lines.push('RADIO DE LA MENTE', ...radio.map(([l, t]) => `  - ${l}: ${t}`), ''); }
+
+    const weather = (p.weather || []).map(w => w.text ?? w).filter(Boolean);
     if (weather.length) { lines.push('CLIMA OBSERVADO', ...weather.map(t => `  - ${t}`), ''); }
 
     const dianaSet = markedAreas(p).map(d => d.label);
@@ -255,11 +271,11 @@ function buildSummaryText(p) {
     }
 
     if (Array.isArray(p.evitacion) && p.evitacion.length) {
-        lines.push('ANÁLISIS · COSTE DE LA EVITACIÓN');
+        lines.push('ANÁLISIS · COSTO DE EVITAR');
         p.evitacion.forEach(e => {
             lines.push(`  - ${(e.tipo || '').trim() || 'Evitación'}`);
-            if ((e.alivio || '').trim()) lines.push(`      alivio corto: ${e.alivio}`);
-            if ((e.costo || '').trim()) lines.push(`      coste largo: ${e.costo}`);
+            if ((e.alivio || '').trim()) lines.push(`      alivio en el momento: ${e.alivio}`);
+            if ((e.costo || '').trim()) lines.push(`      costo con el tiempo: ${e.costo}`);
         });
         lines.push('');
     } else if (p.dots) {
@@ -297,8 +313,9 @@ async function copyToClipboard(text) {
             ta.style.opacity = '0';
             document.body.appendChild(ta);
             ta.select();
-            document.execCommand('copy');
+            const copied = document.execCommand('copy');
             ta.remove();
+            if (!copied) throw new Error('copy');
         }
         showToast('Resumen copiado');
     } catch {
@@ -306,21 +323,24 @@ async function copyToClipboard(text) {
     }
 }
 
-export function renderResumenModule(container, { navigateToHome, renderHomeworkView }) {
+export function renderResumenModule(container, { renderHomeworkView, onNew }) {
     const p = state.persistence;
     const touched = computeTouchedProcesses(p);
+    const date = new Date(p.date).toLocaleDateString('es');
+    setBar({ id: 'resumen', title: 'Resumen de sesión', sub: date });
 
     container.innerHTML = `
         <div class="module-view">
-            <header class="tool-header" style="--module-color: var(--color-primary);">
-                <p class="print-only-header"><strong>ACT In-Session</strong> · Resumen clínico de consulta</p>
-                <button type="button" class="btn-ghost btn-icon" id="btn-back-resumen" aria-label="Volver a los procesos">←</button>
-                <i data-lucide="clipboard-list" class="tool-header__icon"></i>
-                <h2 class="tool-title" tabindex="-1">Resumen de sesión <small>${new Date(p.date).toLocaleDateString('es')}</small></h2>
-                <button type="button" class="btn-ghost btn-icon" id="btn-print-resumen" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF"><i data-lucide="printer"></i></button>
-            </header>
+            <p class="print-only-header"><strong>ACT In-Session</strong> · Resumen clínico de consulta · ${date}</p>
 
             <div class="tool-content">
+                <div class="summary-actions">
+                    <button type="button" class="btn-primary" id="btn-homework-view"><i data-lucide="file-text"></i>Hoja del consultante</button>
+                    <button type="button" class="btn-ghost" id="btn-export-json"><i data-lucide="download"></i>Exportar</button>
+                    <button type="button" class="btn-ghost" id="btn-print-resumen"><i data-lucide="printer"></i>Imprimir</button>
+                    <button type="button" class="btn-ghost" id="btn-copy-summary"><i data-lucide="copy"></i>Copiar</button>
+                </div>
+
                 <section class="panel">
                     <h3 class="panel-title">Procesos que aparecieron</h3>
                     <ul class="process-list">
@@ -333,13 +353,8 @@ export function renderResumenModule(container, { navigateToHome, renderHomeworkV
 
                 ${renderSummarySections(p)}
 
-                <div class="summary-actions">
-                    <button type="button" class="btn-primary" id="btn-export-json"><i data-lucide="download"></i>Exportar sesión</button>
-                    <button type="button" class="btn-ghost" id="btn-copy-summary"><i data-lucide="copy"></i>Copiar texto</button>
-                    <button type="button" class="btn-ghost" id="btn-homework-view"><i data-lucide="file-text"></i>Hoja del consultante</button>
-                    <button type="button" class="btn-ghost" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva sesión</button>
-                </div>
                 <p class="hint hint--center">La app no guarda sesiones: al cerrar la pestaña se borra. Exporta el archivo .json para el expediente o para retomarla después.</p>
+                <button type="button" class="btn-ghost btn-block" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva sesión</button>
             </div>
         </div>
     `;
@@ -347,25 +362,20 @@ export function renderResumenModule(container, { navigateToHome, renderHomeworkV
     if (window.lucide) lucide.createIcons();
 
     document.getElementById('btn-print-resumen')?.addEventListener('click', () => window.print());
-    document.getElementById('btn-back-resumen').addEventListener('click', navigateToHome);
-    document.getElementById('btn-homework-view').addEventListener('click', () => renderHomeworkView(p));
+    document.getElementById('btn-homework-view').addEventListener('click', renderHomeworkView);
     document.getElementById('btn-copy-summary').addEventListener('click', () => copyToClipboard(buildSummaryText(p)));
     document.getElementById('btn-export-json').addEventListener('click', () => {
         exportSessionToFile();
         showToast('Sesión exportada (.json)');
     });
-    document.getElementById('btn-new-session').addEventListener('click', () => {
-        if (confirm('¿Iniciar una nueva sesión? Se limpiará el trabajo en pantalla. Exporta antes si deseas conservarlo.')) {
-            resetSession();
-            navigateToHome();
-            showToast('Nueva sesión iniciada');
-        }
-    });
+    document.getElementById('btn-new-session').addEventListener('click', onNew);
 }
 
-export function renderHomeworkScreen(container, session, onBack) {
+export function renderHomeworkScreen(container, session) {
     const p = session || state.persistence;
     const g = p.grounding || {};
+    const date = new Date(p.date).toLocaleDateString('es');
+    setBar({ id: 'hoja', title: 'Hoja del consultante', sub: date }, { canSwitch: false });
 
     const acciones = GROUNDING_TOOLS
         .filter(t => (g[t.key]?.accion || '').trim())
@@ -394,27 +404,23 @@ export function renderHomeworkScreen(container, session, onBack) {
     ];
     const direction = [
         ...(dianaSet.length ? [`Áreas que miraste: ${dianaSet.join(', ')}`] : []),
-        ...(embrace ? [`Lo que quieres poner en lo que haces: ${embrace}`] : [])
+        ...(embrace ? [`Cómo quieres actuar: ${embrace}`] : [])
     ];
     const blocks = [
         block('Acciones que elegiste', allActions.length ? bullets(allActions) : ''),
-        block('A qué le haces lugar en el camino', pasoDisposicion ? `<p>${pasoDisposicion}</p>` : ''),
-        block('Dirección valiosa', direction.length ? bullets(direction) : ''),
+        block('Lo que puede incomodarte en el camino', pasoDisposicion ? `<p>${pasoDisposicion}</p>` : ''),
+        block('Lo que te importa', direction.length ? bullets(direction) : ''),
         block('Pensamientos para observar, no para resolver', thoughts.length ? bullets(thoughts) : '')
     ].join('');
 
     container.innerHTML = `
-        <div class="module-view animate-slide-up">
-            <header class="tool-header" style="--module-color: var(--color-primary);">
-                <p class="print-only-header"><strong>ACT In-Session</strong> · Hoja del consultante</p>
-                <button type="button" class="btn-ghost btn-icon" id="btn-back-homework" aria-label="Volver al resumen">←</button>
-                <h2 class="tool-title" tabindex="-1">Hoja del consultante <small>${new Date(p.date).toLocaleDateString('es')}</small></h2>
-                <button type="button" class="btn-ghost btn-icon" id="btn-print-homework" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF"><i data-lucide="printer"></i></button>
-            </header>
+        <div class="module-view">
+            <p class="print-only-header"><strong>ACT In-Session</strong> · Hoja del consultante · ${date}</p>
             <div class="tool-content">
                 ${blocks.trim() ? `
                     <p class="tool-intro">Lo que elegiste en la sesión. No son obligaciones ni metas: recuerdan hacia dónde quisiste moverte.</p>
                     ${blocks}
+                    <button type="button" class="btn-primary btn-block" id="btn-print-homework"><i data-lucide="printer"></i>Imprimir o PDF</button>
                 ` : `
                     <section class="panel">
                         <p>Todavía no hay nada que llevar. Esta hoja se arma con el paso mínimo, la Diana y las acciones que se escriban en cada herramienta.</p>
@@ -426,5 +432,4 @@ export function renderHomeworkScreen(container, session, onBack) {
 
     if (window.lucide) lucide.createIcons();
     document.getElementById('btn-print-homework')?.addEventListener('click', () => window.print());
-    document.getElementById('btn-back-homework').addEventListener('click', onBack);
 }

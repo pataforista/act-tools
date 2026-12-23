@@ -137,6 +137,11 @@
     display: none !important;
 }
 
+/* Dragging a thought down must not reload the app. */
+html {
+    overscroll-behavior-y: contain;
+}
+
 body {
     font-family: var(--font-main);
     font-size: 16px;
@@ -153,6 +158,8 @@ body {
     min-height: 100dvh;
     margin: 0 auto;
     padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+    /* A screen coming in from the side must not make the page scroll sideways. */
+    overflow-x: clip;
     display: flex;
     flex-direction: column;
 }
@@ -163,15 +170,13 @@ body {
 
 h2,
 h3,
-h4,
-h5 {
+h4 {
     line-height: 1.25;
     font-weight: 700;
 }
 
 h3 { font-size: 1.15rem; }
 h4 { font-size: 1rem; }
-h5 { font-size: 0.875rem; }
 
 p,
 li,
@@ -236,8 +241,8 @@ svg.lucide {
     z-index: 200;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.25rem;
+    min-height: 60px;
     margin: 0 -20px 1rem;
     padding: calc(6px + env(safe-area-inset-top)) 20px 9px;
     background: var(--bar-bg);
@@ -258,7 +263,55 @@ svg.lucide {
 
 .app-bar__actions {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.25rem;
+    margin-right: -8px;
+}
+
+/* On touch the hover would stay lit on the next screen's button. */
+@media (hover: hover) {
+    .app-bar .btn-icon:hover,
+    #btn-switch:hover {
+        background: var(--glass-hover);
+    }
+}
+
+#btn-back {
+    margin-left: -10px;
+}
+
+#btn-back svg,
+#btn-menu svg {
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+#bar-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.bar-title {
+    font-size: 1.05rem;
+    line-height: 1.15;
+}
+
+#btn-switch {
+    justify-content: flex-start;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0.2rem 0.3rem;
+    border-radius: var(--radius-sm);
+    font-size: inherit;
+    font-weight: 700;
+    line-height: inherit;
+    text-align: left;
+}
+
+.bar-title small {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--color-text-secondary);
 }
 
 .brand {
@@ -271,25 +324,11 @@ svg.lucide {
 #btn-sos {
     display: flex;
     align-items: center;
-    padding: 0 1.1rem;
+    padding: 0 0.85rem;
     border-radius: 999px;
     background: var(--hex-sos);
     color: #ffffff;
     letter-spacing: 0.04em;
-}
-
-.session-bar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.5rem;
-    margin-bottom: 1.25rem;
-}
-
-.session-bar button {
-    flex-direction: column;
-    gap: 0.2rem;
-    padding: 0.5rem 0.25rem;
-    font-size: 0.8rem;
 }
 
 .home-head {
@@ -394,6 +433,12 @@ svg.lucide {
 
 .triflex-pillar ~ .hex-vertex .hex-label {
     stroke: none;
+}
+
+.hex-term {
+    font-size: 13px;
+    font-weight: 400;
+    fill: var(--color-text-secondary);
 }
 
 /* Opaque, so the lines of the hexagon stop at the edge of the node. */
@@ -716,35 +761,6 @@ span.chip {
 }
 
 /* 5 · Estructura ----------------------------------------------------------- */
-.tool-header {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 1rem;
-}
-
-.tool-header svg.tool-header__icon {
-    width: 40px;
-    height: 40px;
-    padding: 10px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--module-color) 14%, var(--color-surface));
-    color: var(--module-color);
-}
-
-.tool-title {
-    flex: 1;
-    min-width: 0;
-    font-size: 1.2rem;
-}
-
-.tool-title small {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 400;
-    color: var(--color-text-secondary);
-}
-
 /* The active tool is a pastel pill behind its icon, as in the sister app. */
 .tool-selector {
     display: grid;
@@ -943,51 +959,6 @@ summary {
 
 .grounding-field label {
     margin-bottom: 0.35rem;
-}
-
-.btn-guide-toggle {
-    min-height: 44px;
-    padding: 0.4rem 0.9rem;
-    border-color: var(--glass-border);
-    border-radius: 999px;
-    background: var(--color-surface);
-    color: var(--color-text-secondary);
-    font-size: 0.875rem;
-}
-
-.guide-panel {
-    margin-top: 0.5rem;
-    padding: 1rem;
-    border-radius: var(--radius-md);
-    background: var(--pastel-sky);
-    font-size: 0.9rem;
-}
-
-.guide-panel h5 {
-    margin-bottom: 0.2rem;
-    color: var(--ink-sky);
-}
-
-.guide-panel p,
-.guide-panel ul {
-    margin-bottom: 0.85rem;
-}
-
-.guide-panel p:last-child {
-    margin-bottom: 0;
-}
-
-.guide-panel ul {
-    padding-left: 1.1rem;
-    list-style: disc;
-}
-
-.guide-quote {
-    font-style: italic;
-}
-
-.guide-panel .guide-abort {
-    color: var(--color-danger);
 }
 
 /* 6 · Escenas -------------------------------------------------------------- */
@@ -1689,8 +1660,10 @@ summary {
 /* FEAR → DARE */
 .pivot--away { border-left: 4px solid var(--dir-away); }
 .pivot--toward { border-left: 4px solid var(--dir-toward); }
-.pivot--away h4 { color: var(--dir-away); }
-.pivot--toward h4 { color: var(--dir-toward); }
+.pivot h3,
+#lucha-title { font-size: 1rem; }
+.pivot--away h3 { color: var(--dir-away); }
+.pivot--toward h3 { color: var(--dir-toward); }
 
 /* Matriz */
 .matrix-axis {
@@ -1843,12 +1816,13 @@ summary {
     padding-right: 0.25rem;
 }
 
-.response-group h5 {
+.response-group h3 {
+    font-size: 0.875rem;
     margin-bottom: 0.4rem;
 }
 
-.response-group--away h5 { color: var(--dir-away); }
-.response-group--toward h5 { color: var(--dir-toward); }
+.response-group--away h3 { color: var(--dir-away); }
+.response-group--toward h3 { color: var(--dir-toward); }
 
 /* 8 · Resumen -------------------------------------------------------------- */
 .process-list {
@@ -1903,13 +1877,19 @@ summary {
 
 .summary-actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem;
 }
 
-.summary-actions button {
-    padding-inline: 0.6rem;
-    font-size: 0.9rem;
+.summary-actions .btn-primary {
+    grid-column: 1 / -1;
+}
+
+.summary-actions .btn-ghost {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.875rem;
 }
 
 .print-only-header {
@@ -1917,6 +1897,211 @@ summary {
 }
 
 /* 9 · Avisos --------------------------------------------------------------- */
+dialog {
+    margin: auto;
+    border: 0;
+    color: var(--color-text-primary);
+}
+
+.app-dialog {
+    width: min(400px, calc(100vw - 32px));
+    padding: 1.4rem;
+    background: var(--color-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.app-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.app-dialog h2 {
+    font-size: 1.2rem;
+}
+
+.app-dialog p {
+    margin: 0.5rem 0 1.25rem;
+    color: var(--color-text-secondary);
+}
+
+.btn-stack {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.sheet {
+    width: min(480px, calc(100vw - 32px));
+    max-height: min(85dvh, 720px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.sheet .sheet-head {
+    position: sticky;
+    top: -1.4rem;
+    z-index: 1;
+    margin: -0.6rem -0.6rem 0.4rem 0;
+    background: var(--color-surface);
+}
+
+.menu-list,
+.switch-grid {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.switch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.menu-list button,
+.switch-grid button {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    min-height: 54px;
+    padding: 0.4rem 0.75rem;
+    text-align: left;
+}
+
+.menu-list button:hover {
+    background: var(--glass-hover);
+}
+
+.menu-list button:last-child {
+    margin-top: 0.25rem;
+    border-top: 1px solid var(--glass-border);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.switch-grid button {
+    gap: 0.6rem;
+    border-color: var(--glass-border);
+    font-size: 0.95rem;
+}
+
+.switch-grid button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.switch-grid button:hover,
+.switch-grid [aria-current] {
+    background: color-mix(in srgb, var(--module-color) 12%, var(--color-surface));
+}
+
+.switch-grid [aria-current] {
+    border-color: var(--module-color);
+}
+
+.switch-grid svg {
+    color: var(--module-color);
+}
+
+.menu-list small,
+.switch-grid small {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.app-dialog[open] {
+    animation: scale-in 0.2s var(--ease);
+}
+
+dialog[open]::backdrop {
+    animation: enter-fade 0.2s ease-out;
+}
+
+/* Phones: dialogs come up from the edge, where the thumb is. */
+@media (max-width: 560px) {
+    .app-dialog {
+        width: 100%;
+        max-width: none;
+        margin: auto 0 0;
+        padding-bottom: calc(1.4rem + env(safe-area-inset-bottom));
+        border-width: 1px 0 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .app-dialog[open] {
+        animation: sheet-up 0.3s var(--ease);
+    }
+}
+
+@keyframes sheet-up {
+    from { transform: translateY(100%); }
+}
+
+/* The page underneath stays put. Only on touch: elsewhere hiding the scrollbar
+   would shift the page sideways. */
+@media (pointer: coarse) {
+    html:has(dialog[open]) {
+        overflow: hidden;
+    }
+}
+
+#sos-content {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#sos-content > .module-view {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: calc(8px + env(safe-area-inset-top)) 20px 24px;
+}
+
+/* Pause covers everything: nothing of the session stays in view. */
+#pause-overlay,
+#sos-content {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    background: var(--color-bg);
+}
+
+#pause-overlay::backdrop {
+    background: var(--color-bg);
+}
+
+#pause-overlay form {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.5rem;
+    min-height: 100%;
+    padding: 2rem;
+    text-align: center;
+}
+
+#pause-overlay h2 {
+    font-size: 1.3rem;
+    color: var(--color-primary);
+}
+
+#pause-overlay p {
+    max-width: 280px;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+}
+
+#pause-overlay svg.lucide {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--color-primary);
+}
+
 .toast {
     position: fixed;
     left: 50%;
@@ -1936,6 +2121,11 @@ summary {
     visibility: hidden;
     transform: translate(-50%, 20px);
     transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+    pointer-events: none; /* a notice must not swallow a tap meant for what is under it */
+}
+
+.toast.show .toast-undo {
+    pointer-events: auto;
 }
 
 /* visibility, not only opacity: a hidden "Deshacer" must not take focus. */
@@ -1984,17 +2174,30 @@ summary {
    inline transform, which is why tilt, mirror and drift had no visible effect. */
 /* On the children, not the view: a transformed parent would drag along the tool
    bar, which is fixed to the screen on phones. */
-.module-view.animate-slide-up > :not(.tool-selector) {
-    animation: slide-up 0.35s var(--ease) backwards;
+.module-view > :not(.tool-selector) {
+    animation: enter-fade 0.22s ease-out backwards;
 }
 
-.module-view.animate-scale-in > :not(.tool-selector),
+[data-nav="forward"] #main-content .module-view > :not(.tool-selector) {
+    --from: 28px;
+    animation: enter-side 0.3s var(--ease) backwards;
+}
+
+[data-nav="back"] #main-content .module-view > :not(.tool-selector) {
+    --from: -28px;
+    animation: enter-side 0.3s var(--ease) backwards;
+}
+
 .thought-item.animate-scale-in {
     animation: scale-in 0.3s var(--ease) backwards;
 }
 
-@keyframes slide-up {
-    from { opacity: 0; transform: translateY(10px); }
+@keyframes enter-fade {
+    from { opacity: 0; }
+}
+
+@keyframes enter-side {
+    from { opacity: 0; transform: translateX(var(--from)); }
 }
 
 @keyframes scale-in {
@@ -2040,7 +2243,8 @@ summary {
         box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.1);
     }
 
-    #app:has(.module-view > .tool-selector) {
+    #app:has(.module-view > .tool-selector),
+    #sos-content > .module-view {
         padding-bottom: calc(92px + env(safe-area-inset-bottom));
     }
 
@@ -2049,10 +2253,17 @@ summary {
     }
 }
 
-/* With the on-screen keyboard open the bar would eat what little is left. */
+/* With the on-screen keyboard open the bar would eat what little is left.
+   It comes back with a delay: returning at once put it under the finger that was
+   tapping a button there, and the tap was lost. */
 @media (max-width: 560px) and (pointer: coarse) {
+    .module-view > .tool-selector {
+        transition: visibility 0s 0.3s;
+    }
+
     body:has(.input-field:focus) .module-view > .tool-selector {
-        display: none;
+        visibility: hidden;
+        transition-delay: 0s;
     }
 }
 
@@ -2072,7 +2283,6 @@ summary {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .summary-actions,
     .process-list {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -2087,8 +2297,7 @@ summary {
 }
 
 @media (min-width: 600px) {
-    .btn-quad,
-    .summary-actions {
+    .btn-quad {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
@@ -2116,13 +2325,11 @@ summary {
     .app-bar,
     .disclaimer,
     .toast,
-    .guide,
     .tool-selector,
-    .tool-header__icon,
     .summary-actions,
     .hint,
     #sw-update-banner,
-    #pause-overlay {
+    dialog {
         display: none !important;
     }
 
@@ -2151,12 +2358,6 @@ summary {
         margin-bottom: 0.4rem;
     }
 
-    .tool-header {
-        display: block;
-        padding-bottom: 0.5rem;
-        border-bottom: 2px solid #374151;
-    }
-
     .tool-content {
         display: block;
     }
@@ -2171,6 +2372,8 @@ summary {
 
     /* Backgrounds are dropped on paper: a filled dot needs a thick border. */
     .process-list li.on::before {
-        border: 0.35rem solid #111827;
+        width: 0;
+        height: 0;
+        border: 0.4rem solid #111827;
     }
 }

@@ -2,25 +2,25 @@
  * ACT In-Session - Hexaflex Module
  */
 
-import { state, saveState } from '../core/state.js';
+import { state } from '../core/state.js';
 import { animateHexaflexEntrance } from '../core/animations.js';
 
 // The six processes in their usual arrangement. Functional analysis is not one
 // of them — it is how the clinician decides which one to work on — so it sits
 // below the diagram as a tool of its own.
 const PROCESSES = [
-    { id: 'presente', title: 'Presente', name: 'Contacto con el momento presente', icon: 'wind', color: 'var(--hex-presente)', angle: -90 },
-    { id: 'importa', title: 'Valores', name: 'Valores', icon: 'target', color: 'var(--hex-valores)', angle: -30 },
-    { id: 'accion', title: 'Acción', name: 'Acción comprometida', icon: 'check-circle', color: 'var(--hex-accion)', angle: 30 },
-    { id: 'yo', title: 'Yo observador', name: 'Yo como contexto', icon: 'eye', color: 'var(--hex-yo)', angle: 90 },
-    { id: 'defusion', title: 'Defusión', name: 'Defusión cognitiva', icon: 'message-circle', color: 'var(--hex-abrirse)', angle: 150 },
-    { id: 'aceptacion', title: 'Aceptación', name: 'Aceptación', icon: 'lock-open', color: 'var(--hex-aceptacion)', angle: 210 }
+    { id: 'presente', title: 'Presente', plain: 'Estar aquí', icon: 'wind', color: 'var(--hex-presente)', angle: -90 },
+    { id: 'importa', title: 'Valores', plain: 'Lo que importa', icon: 'target', color: 'var(--hex-valores)', angle: -30 },
+    { id: 'accion', title: 'Acción', plain: 'Dar un paso', icon: 'check-circle', color: 'var(--hex-accion)', angle: 30 },
+    { id: 'yo', title: 'Yo observador', plain: 'Quien observa', icon: 'eye', color: 'var(--hex-yo)', angle: 90 },
+    { id: 'defusion', title: 'Defusión', plain: 'Tomar distancia', icon: 'message-circle', color: 'var(--hex-abrirse)', angle: 150 },
+    { id: 'aceptacion', title: 'Aceptación', plain: 'Hacer lugar', icon: 'lock-open', color: 'var(--hex-aceptacion)', angle: 210 }
 ];
 
 const PILLARS = [
-    { label: 'Abrirse', color: 'var(--hex-abrirse)', points: ['aceptacion', 'defusion'], labelAt: [83, 200] },
+    { label: 'Abrirse', color: 'var(--hex-abrirse)', points: ['aceptacion', 'defusion'], labelAt: [83, 214] },
     { label: 'Estar presente', color: 'var(--hex-presente)', points: ['presente', 'yo'], labelAt: [200, 128] },
-    { label: 'Hacer lo que importa', color: 'var(--hex-valores)', points: ['importa', 'accion'], labelAt: [317, 200] }
+    { label: 'Hacer lo que importa', color: 'var(--hex-valores)', points: ['importa', 'accion'], labelAt: [317, 209] }
 ];
 
 const C = 200, RADIUS = 135;
@@ -30,7 +30,7 @@ const at = (angle, r = RADIUS) => ({
 });
 
 export function renderHexaflexModule(container, deps) {
-    const { loadModule, togglePause, sessionMenu } = deps;
+    const { loadModule, onSwitch } = deps;
     const isTriflex = state.viewMode === 'triflex';
 
     const pillarLines = () => PILLARS.map(p => {
@@ -39,21 +39,14 @@ export function renderHexaflexModule(container, deps) {
     }).join('');
     const pillarLabels = () => PILLARS.map(p => {
         const words = p.label === 'Hacer lo que importa' ? ['Hacer lo', 'que importa'] : [p.label];
-        return `<text class="pillar-label" text-anchor="middle">${words.map((w, i) => `<tspan x="${p.labelAt[0]}" y="${p.labelAt[1] + i * 15}">${w}</tspan>`).join('')}</text>`;
+        return `<text class="pillar-label" text-anchor="middle">${words.map((w, i) => `<tspan x="${p.labelAt[0]}" y="${p.labelAt[1] + i * 13}">${w}</tspan>`).join('')}</text>`;
     }).join('');
 
     container.innerHTML = `
         <div class="module-view" aria-labelledby="main-heading">
-            <div class="session-bar" role="group" aria-label="Sesión">
-                <button type="button" class="btn-ghost" id="btn-pause"><i data-lucide="pause"></i>Pausar</button>
-                <button type="button" class="btn-ghost" id="btn-import-session" title="Cargar una sesión desde un archivo .json"><i data-lucide="folder-open"></i>Cargar</button>
-                <button type="button" class="btn-ghost" id="btn-export-session" title="Exportar la sesión a un archivo .json"><i data-lucide="download"></i>Exportar</button>
-                <button type="button" class="btn-ghost" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva</button>
-            </div>
-
             <section class="panel home-card">
             <div class="home-head">
-                <h2 id="main-heading" tabindex="-1">Elige un proceso</h2>
+                <h2 id="main-heading" tabindex="-1">¿Por dónde empezamos?</h2>
                 <div class="view-switch" role="group" aria-label="Vista del modelo">
                     <button type="button" class="btn-toggle ${isTriflex ? '' : 'active'}" id="toggle-hex" aria-pressed="${!isTriflex}">Hexaflex</button>
                     <button type="button" class="btn-toggle ${isTriflex ? 'active' : ''}" id="toggle-tri" aria-pressed="${isTriflex}">Triflex</button>
@@ -74,29 +67,29 @@ export function renderHexaflexModule(container, deps) {
 
                     ${PROCESSES.map(p => {
         const c = at(p.angle);
-        const labelY = p.angle === -90 ? c.y - 34 : c.y + 44;
+        const labelY = p.angle === -90 ? c.y - 47 : c.y + 43;
         return `
-                        <g class="hex-vertex animate-entrance" data-target="${p.id}" role="button" aria-label="${p.name}" tabindex="0" style="color: ${p.color};">
-                            <rect x="${c.x - 52}" y="${Math.min(c.y - 30, labelY - 14)}" width="104" height="${p.angle === -90 ? 82 : 82}" rx="14" class="hex-hit" />
+                        <g class="hex-vertex animate-entrance" data-target="${p.id}" role="button" aria-label="${p.plain} ${p.title}" tabindex="0" style="color: ${p.color};">
+                            <rect x="${c.x - 52}" y="${Math.min(c.y - 30, labelY - 14)}" width="104" height="92" rx="14" class="hex-hit" />
                             <circle cx="${c.x}" cy="${c.y}" r="26" class="hex-node" stroke="currentColor" stroke-width="2" />
                             <foreignObject x="${c.x - 12}" y="${c.y - 12}" width="24" height="24">
                                 <div class="hex-icon"><i data-lucide="${p.icon}"></i></div>
                             </foreignObject>
-                            <text x="${c.x}" y="${labelY}" class="hex-label">${p.title}</text>
+                            <text x="${c.x}" y="${labelY}" class="hex-label">${p.plain} <tspan x="${c.x}" dy="14" class="hex-term">${p.title}</tspan></text>
                         </g>
                     `;
     }).join('')}
                 </svg>
             </div>
-
+            <button type="button" class="btn-ghost btn-block" id="btn-all-tools" aria-haspopup="dialog"><i data-lucide="layout-grid"></i>Todas las herramientas</button>
             </section>
 
             <div class="home-tools">
                 <button type="button" class="home-tool" data-target="analisis" style="--module-color: var(--hex-analisis);">
-                    <i data-lucide="search"></i><span><strong>Análisis funcional</strong><small>Matriz y coste de evitar</small></span>
+                    <i data-lucide="search"></i><span><strong>Entender qué pasa</strong><small>Análisis funcional: matriz y costo de evitar</small></span>
                 </button>
                 <button type="button" class="home-tool" data-target="estres" id="btn-open-estres" style="--module-color: var(--hex-accion);">
-                    <i data-lucide="cup-soda"></i><span><strong>Vaso de estrés</strong><small>La carga y qué hago con ella</small></span>
+                    <i data-lucide="cup-soda"></i><span><strong>Vaso de estrés</strong><small>Lo que llevo encima y qué hago con ello</small></span>
                 </button>
                 <button type="button" class="home-tool" data-target="resumen" id="btn-session-summary" style="--module-color: var(--color-primary);">
                     <i data-lucide="clipboard-list"></i><span><strong>Resumen de sesión</strong><small>Revisar, imprimir o exportar</small></span>
@@ -113,10 +106,7 @@ export function renderHexaflexModule(container, deps) {
     document.getElementById('toggle-hex')?.addEventListener('click', () => setView('hexaflex'));
     document.getElementById('toggle-tri')?.addEventListener('click', () => setView('triflex'));
 
-    document.getElementById('btn-pause')?.addEventListener('click', togglePause);
-    document.getElementById('btn-import-session')?.addEventListener('click', () => sessionMenu?.onImport?.());
-    document.getElementById('btn-export-session')?.addEventListener('click', () => { saveState(); sessionMenu?.onExport?.(); });
-    document.getElementById('btn-new-session')?.addEventListener('click', () => sessionMenu?.onNew?.());
+    document.getElementById('btn-all-tools')?.addEventListener('click', onSwitch);
 
     lucide.createIcons();
     animateHexaflexEntrance('.animate-entrance');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'act-clinical-v8';
+const CACHE_NAME = 'act-clinical-v9';
 const ASSETS = [
     './',
     './index.html',
@@ -10,12 +10,14 @@ const ASSETS = [
     './core/state.js',
     './core/sessionio.js',
     './core/arroyo.js',
+    './core/back.js',
     './core/audio.js',
     './core/animations.js',
     './core/security.js',
     './data/config.js',
     './ui/arte.js',
     './ui/utils.js',
+    './ui/shell.js',
     './modules/hexaflex.js',
     './modules/abrirse.js',
     './modules/presente.js',
