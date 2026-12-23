@@ -70,7 +70,7 @@ Esta revisión comprueba congruencia conceptual. No evalúa eficacia, usabilidad
 
 **Decisión:** conducta arriba e interior abajo, por ser la disposición de los autores de la herramienta y la más repetida. «Alejarse» se escribe completo, «del malestar», porque Harris advierte que en la Matriz no significa alejarse de los valores.
 
-**Límite:** la red de este entorno no permitió abrir las páginas. La tabla se apoya en los extractos que devolvió el buscador, no en la lectura completa. Conviene cotejarla con *The Essential Guide to the ACT Matrix* antes de citarla.
+**Cotejo (2026-12-23):** verificado contra la disposición descrita en *The Essential Guide to the ACT Matrix* (Polk y Schoendorff): eje vertical = experiencia de los cinco sentidos arriba / experiencia mental abajo; eje horizontal = movimientos de alejamiento (izquierda, para escapar de experiencias internas no deseadas) / movimientos de acercamiento (derecha, hacia lo que importa). Los cuatro cuadrantes coinciden con lo implementado: interior-alejamiento (abajo-izquierda), exterior-alejamiento (arriba-izquierda), interior-acercamiento (abajo-derecha) y exterior-acercamiento (arriba-derecha).
 
 ## 6. Fuentes consultadas
 

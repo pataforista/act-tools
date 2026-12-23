@@ -5,13 +5,17 @@
 
 /index.html  
 /app.js  
-/core/ — estado, exportación, audio, animación  
+/core/ — estado, exportación, arroyo, navegación atrás, audio, animación, seguridad  
 /data/ — nombres y configuración  
 /modules/ — una pantalla por archivo  
-/ui/ — piezas compartidas  
+/ui/ — piezas compartidas, shell y arte SVG  
 /styles/main.css  
-/vendor/ — librerías incluidas en la app  
-/tests/ — `npm test`  
+/assets/ — ilustraciones estáticas (p. ej. `orilla.svg`)  
+/fonts/ — fuentes locales (Outfit `.woff2`)  
+/icons/ — iconos PWA  
+/vendor/ — librerías incluidas en la app (`anime.min.js`, `lucide.min.js`)  
+/tests/ — `npm test` (`node --test`)  
+/manifest.json  
 /service-worker.js  
 
 ---

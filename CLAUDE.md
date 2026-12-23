@@ -60,25 +60,33 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Build & Test
 
-_Add your build and test commands here_
+Sin paso de build ni dependencias de runtime (ES Modules nativos, librerías vendorizadas en `vendor/`).
 
 ```bash
-# Example:
-# npm install
-# npm test
+npm test   # Ejecuta la suite con node --test (actualmente 37 pruebas en tests/)
 ```
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+PWA offline-first para uso clínico en sesión basada en ACT (**v1.1**, ver `docs/22_enmienda_v1.1.md`):
+
+- `index.html` / `app.js` — punto de entrada, barra fija superior (`app-bar`), enrutamiento, pausa y SOS
+- `core/` — estado volátil en `sessionStorage` (`state.js`), exportación/importación `.json` (`sessionio.js`), arroyo (`arroyo.js`), navegación atrás (`back.js`), audio (`audio.js`), animaciones (`animations.js`), escape HTML (`security.js`)
+- `data/config.js` — definición de los módulos y procesos del Hexaflex/Triflex
+- `modules/` — una pantalla por módulo/herramienta (`hexaflex`, `abrirse`, `presente`, `importa`, `analisis`, `estres`, `sos`, `resumen`)
+- `ui/` — shell y menú de sesión (`shell.js`), arte SVG (`arte.js`), utilidades compartidas (`utils.js`)
+- `styles/main.css`, `assets/`, `fonts/`, `icons/`, `vendor/`, `service-worker.js` (`act-clinical-v9`)
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+- **Marco Canónico v1.0 + Enmienda v1.1**: sin persistencia longitudinal, sin puntuaciones ni radar, sin feedback automático, sin promesas de alivio. El respaldo duradero es el archivo `.json` que exporta el clínico.
+- **Copy clínico (`docs/08_copy_clinico.md`, `docs/09_copy_herramientas.md`)**: segunda persona neutra (sin voseo), lenguaje cotidiano en pantalla, sin emojis ni guía clínica desplegable en UI (referencia en `docs/24_guia_clinica_herramientas.md`).
+- **Offline-first**: cualquier archivo nuevo servido por la app debe agregarse a `ASSETS` en `service-worker.js` (sin `skipWaiting()` automático en `install`, para no recargar en mitad de una sesión).
+- **Seguridad**: escapar siempre texto libre del usuario con `escapeHTML` de `core/security.js`.
 
 ## Revisiones (Beads)
 - Antes de crear una tarea, ejecuta `bd search "<palabras clave>"` (incluye cerradas).
   Si existe, actualizala o reabrela; no crees otra.
 - Una revision del proyecto empieza con `bd ready` y `bd list --status=open`, no releyendo todo el codigo.
 - Nunca pongas datos personales o sensibles en titulos ni descripciones de tareas.
-- En Cacomixtle Hub, ROADMAP.md y PENDIENTES.md se mantienen como fuente de verdad arquitectonica (§0.1); bd gestiona el flujo operacional de agentes.
+- En ACT In-Session (`act-tools`), los documentos normativos de `docs/` (`00_marco_canonico.md`, `01_gobernanza_y_reglas.md`, `19_acta_congelacion_sistema_v1.md`, `22_enmienda_v1.1.md`, `23_herramientas_transversales.md`) son la fuente de verdad clínica y arquitectónica; `bd` gestiona el flujo operacional de agentes.

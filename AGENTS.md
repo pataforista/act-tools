@@ -63,4 +63,4 @@ For detailed docs: see AGENTS.md, the beads quickstart
   Si existe, actualizala o reabrela; no crees otra.
 - Una revision del proyecto empieza con `bd ready` y `bd list --status=open`, no releyendo todo el codigo.
 - Nunca pongas datos personales o sensibles en titulos ni descripciones de tareas.
-- En Cacomixtle Hub, ROADMAP.md y PENDIENTES.md se mantienen como fuente de verdad arquitectonica (§0.1); bd gestiona el flujo operacional de agentes.
+- En ACT In-Session (`act-tools`), los documentos normativos de `docs/` (`00_marco_canonico.md`, `01_gobernanza_y_reglas.md`, `19_acta_congelacion_sistema_v1.md`, `22_enmienda_v1.1.md`, `23_herramientas_transversales.md`) son la fuente de verdad clínica y arquitectónica; `bd` gestiona el flujo operacional de agentes.
