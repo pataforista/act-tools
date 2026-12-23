@@ -10,6 +10,7 @@ const ASSETS = [
     './core/state.js',
     './core/sessionio.js',
     './core/arroyo.js',
+    './core/back.js',
     './core/audio.js',
     './core/animations.js',
     './core/security.js',

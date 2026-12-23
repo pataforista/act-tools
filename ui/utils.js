@@ -3,6 +3,7 @@
  */
 
 import { state, saveState } from '../core/state.js';
+import { openLayer } from '../core/back.js';
 import { modules } from '../data/config.js';
 import { escapeHTML as esc } from '../core/security.js';
 
@@ -54,34 +55,41 @@ export function dismissToast() {
     document.querySelector('.toast')?.classList.remove('show');
 }
 
+/** Shows a <dialog> that "back" can close too. Resolves with its returnValue. */
+export function openDialog(dialog) {
+    dialog.showModal();
+    const layer = openLayer(() => { if (dialog.open) dialog.close(); });
+    return new Promise(resolve => {
+        dialog.addEventListener('close', async () => {
+            dialog.remove();
+            await layer.close();
+            resolve(dialog.returnValue);
+        });
+    });
+}
+
 /**
  * In-app replacement for confirm(). The native <dialog> gives the focus trap,
  * Escape and the return of focus. Resolves true only on explicit acceptance;
  * "Cancelar" has the initial focus because accepting discards work.
  */
-export function confirmDialog({ title, text, accept }) {
-    return new Promise(resolve => {
-        const dialog = document.createElement('dialog');
-        dialog.className = 'app-dialog';
-        dialog.setAttribute('aria-labelledby', 'dialog-title');
-        dialog.setAttribute('aria-describedby', 'dialog-text');
-        dialog.innerHTML = `
-            <form method="dialog">
-                <h2 id="dialog-title">${esc(title)}</h2>
-                <p id="dialog-text">${esc(text)}</p>
-                <div class="btn-pair">
-                    <button class="btn-ghost" value="cancel" autofocus>Cancelar</button>
-                    <button class="btn-primary" value="ok">${esc(accept)}</button>
-                </div>
-            </form>
-        `;
-        dialog.addEventListener('close', () => {
-            dialog.remove();
-            resolve(dialog.returnValue === 'ok');
-        });
-        document.body.appendChild(dialog);
-        dialog.showModal();
-    });
+export async function confirmDialog({ title, text, accept }) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'app-dialog';
+    dialog.setAttribute('aria-labelledby', 'dialog-title');
+    dialog.setAttribute('aria-describedby', 'dialog-text');
+    dialog.innerHTML = `
+        <form method="dialog">
+            <h2 id="dialog-title">${esc(title)}</h2>
+            <p id="dialog-text">${esc(text)}</p>
+            <div class="btn-pair">
+                <button class="btn-ghost" value="cancel" autofocus>Cancelar</button>
+                <button class="btn-primary" value="ok">${esc(accept)}</button>
+            </div>
+        </form>
+    `;
+    document.body.appendChild(dialog);
+    return await openDialog(dialog) === 'ok';
 }
 
 /**

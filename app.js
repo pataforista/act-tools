@@ -8,6 +8,7 @@
 
 import { state, resetSession, hasSessionContent } from './core/state.js';
 import { exportSessionToFile, importSessionFromFile } from './core/sessionio.js';
+import { openLayer, closeAllLayers, initBack } from './core/back.js';
 import { modules } from './data/config.js';
 import { renderHexaflexModule } from './modules/hexaflex.js';
 import { renderAbrirseModule } from './modules/abrirse.js';
@@ -17,7 +18,7 @@ import { renderAnalisisModule } from './modules/analisis.js';
 import { renderResumenModule, renderHomeworkScreen } from './modules/resumen.js';
 import { renderSOSModule } from './modules/sos.js';
 import { renderEstresModule } from './modules/estres.js';
-import { showToast, dismissToast, confirmDialog, stopAnimations } from './ui/utils.js';
+import { showToast, dismissToast, confirmDialog, openDialog, stopAnimations } from './ui/utils.js';
 import { radioAudio } from './core/audio.js';
 
 const mainContent = document.getElementById('main-content');
@@ -46,7 +47,7 @@ const sessionMenu = {
     onNew: async () => {
         if (!await mayReplaceSession('¿Empezar una sesión nueva?', 'Empezar')) return;
         resetSession();
-        navigateToHome();
+        await navigateToHome();
         showToast('Nueva sesión iniciada');
     },
     onExport: () => {
@@ -64,9 +65,9 @@ function triggerImport() {
         const file = input.files?.[0];
         if (!file) return;
         importSessionFromFile(file, () => mayReplaceSession('¿Cargar esta sesión?', 'Cargar'))
-            .then((loaded) => {
+            .then(async (loaded) => {
                 if (!loaded) return;
-                navigateToHome();
+                await navigateToHome();
                 showToast('Sesión cargada');
             })
             .catch((err) => {
@@ -90,7 +91,12 @@ function enterScreen() {
     mainContent.querySelector('h2')?.focus({ preventScroll: true });
 }
 
-function navigateToHome() {
+// Goes back through whatever is open; the lowest layer draws the start screen.
+async function navigateToHome() {
+    if (!await closeAllLayers()) renderHome();
+}
+
+function renderHome() {
     leaveScreen();
     setSosVisible(true);
     renderHexaflexModule(mainContent, { modules, loadModule, renderHome: navigateToHome, togglePause, sessionMenu });
@@ -105,11 +111,13 @@ function renderResumenView() {
 
 function renderHomeworkView() {
     leaveScreen();
-    renderHomeworkScreen(mainContent, state.persistence, renderResumenView);
+    const layer = openLayer(renderResumenView);
+    renderHomeworkScreen(mainContent, state.persistence, layer.close);
     enterScreen();
 }
 
 function loadModule(id) {
+    openLayer(renderHome);
     if (id === 'resumen') {
         renderResumenView();
         return;
@@ -145,10 +153,9 @@ function togglePause() {
             <button class="btn-primary" id="btn-resume-pause" autofocus>Reanudar</button>
         </form>
     `;
-    dialog.addEventListener('close', () => dialog.remove());
     document.body.appendChild(dialog);
     lucide.createIcons();
-    dialog.showModal();
+    openDialog(dialog);
 }
 
 function applyTheme() {
@@ -157,7 +164,8 @@ function applyTheme() {
 }
 
 function init() {
-    navigateToHome();
+    initBack();
+    renderHome();
 
     // Global Elements
     const sosBtn = document.getElementById('btn-sos');
@@ -176,7 +184,7 @@ function init() {
         }
         sosContainer.style.display = 'block';
 
-        const closeSos = () => {
+        const layer = openLayer(() => {
             window.removeEventListener('keydown', handleSosKey);
             cleanupSos?.();
             // Emptied, not just hidden: its fields share ids with the tool underneath.
@@ -186,18 +194,18 @@ function init() {
             setSosVisible(true);
             sosBtn.focus({ preventScroll: true });
             window.scrollTo(0, scrollBefore); // back to the exact point of the exercise
-        };
+        });
 
         const handleSosKey = (e) => {
             if (e.key === 'Escape' && sosContainer.style.display !== 'none') {
-                closeSos();
+                layer.close();
             }
         };
 
         window.addEventListener('keydown', handleSosKey);
 
         const cleanupSos = renderSOSModule(sosContainer, {
-            navigateToHome: closeSos
+            navigateToHome: layer.close
         });
         window.scrollTo(0, 0);
     });
