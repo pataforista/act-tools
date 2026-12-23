@@ -75,7 +75,7 @@ function renderDianaTool(container) {
 
             <div class="area-selector" role="group" aria-label="Área de vida">
                 ${areas.map((area, i) => `
-                    <button type="button" class="btn-toggle" data-idx="${i}"><span class="area-num">${i + 1}</span>${esc(area.label)}</button>
+                    <button type="button" class="btn-toggle" data-idx="${i}" style="--area: var(--area-${i % 4});"><span class="area-num">${i + 1}</span>${esc(area.label)}</button>
                 `).join('')}
             </div>
 
@@ -103,7 +103,7 @@ function renderDianaTool(container) {
     function update() {
         const area = areas[selected];
         document.getElementById('diana-marks').innerHTML = areas.map((a, i) => (a.marked ? `
-            <div class="diana-mark ${i === selected ? 'active' : ''}" style="left: ${pct(a.x)}; top: ${pct(a.y)};">${i + 1}</div>
+            <div class="diana-mark ${i === selected ? 'active' : ''}" style="--area: var(--area-${i % 4}); left: ${pct(a.x)}; top: ${pct(a.y)};">${i + 1}</div>
         ` : '')).join('');
         document.getElementById('diana-status').textContent = `${area.label}: ${dianaProximityLabel(area)}`;
         container.querySelectorAll('[data-idx]').forEach((b, i) => {

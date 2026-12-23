@@ -164,12 +164,12 @@ function loadBufferedSession() {
 function getStoredTheme() {
     try {
         if (typeof localStorage !== 'undefined') {
-            return localStorage.getItem('act_theme') || 'dark';
+            return localStorage.getItem('act_theme') || 'light';
         }
     } catch (e) {
         // Fallback for sandboxed or private mode
     }
-    return 'dark';
+    return 'light';
 }
 
 export const state = {

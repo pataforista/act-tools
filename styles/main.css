@@ -5,72 +5,124 @@
    ========================================================================== */
 
 /* 1 · Tokens --------------------------------------------------------------- */
-:root {
-    color-scheme: dark;
-    --color-bg: #030712;
-    --color-surface: #111827;
-    --color-primary: #fbbf24;
-    --color-on-primary: #1a1203;
-    --color-primary-soft: rgba(251, 191, 36, 0.14);
-    --color-text-primary: #ffffff;
-    --color-text-secondary: #cbd5e1;
-    --color-accent: #38bdf8;
-    --color-danger: #fda4af;
 
-    --hex-abrirse: #f59e0b;
-    --hex-aceptacion: #fb923c;
-    --hex-presente: #10b981;
-    --hex-yo: #818cf8;
-    --hex-valores: #f472b6;
-    --hex-accion: #60a5fa;
-    --hex-analisis: #a78bfa;
-    --hex-sos: #be123c;
+/* Same visual language as "Valores del Valle": soft grey ground, white cards,
+   teal for actions. Pastel is for backgrounds; "ink" is its dark pair for text
+   (AA on that pastel). In the dark theme the roles swap. */
+@font-face { font-family: 'Outfit'; font-weight: 400; font-display: swap; src: url('../fonts/outfit-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 600; font-display: swap; src: url('../fonts/outfit-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 700; font-display: swap; src: url('../fonts/outfit-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 800; font-display: swap; src: url('../fonts/outfit-latin-800-normal.woff2') format('woff2'); }
+
+:root {
+    color-scheme: light;
+    --color-bg: #f0f2f5;
+    --color-surface: #ffffff;
+    --color-primary: #3f6771;
+    --color-on-primary: #ffffff;
+    --color-primary-soft: #ddf0e6;
+    --color-text-primary: #0f172a;
+    --color-text-secondary: #475569;
+    --color-accent: #2b5c8a;
+    --color-danger: #9e4325;
+
+    --pastel-sage: #ddf0e6;
+    --pastel-sky: #dceaf8;
+    --pastel-peach: #fce4d8;
+    --pastel-lavender: #e8e3f8;
+    --pastel-butter: #fbf0cf;
+    --ink-sage: #2c6a59;
+    --ink-sky: #2b5c8a;
+    --ink-peach: #9e4325;
+    --ink-lavender: #574697;
+    --ink-butter: #74560f;
+
+    --hex-abrirse: var(--ink-butter);
+    --hex-aceptacion: var(--ink-peach);
+    --hex-presente: var(--ink-sage);
+    --hex-yo: var(--ink-lavender);
+    --hex-valores: #9c3560;
+    --hex-accion: var(--ink-sky);
+    --hex-analisis: var(--color-primary);
+    --hex-sos: #b4472b;
+
+    --area-0: #2f6fae;
+    --area-1: #b84a20;
+    --area-2: #187a57;
+    --area-3: #7d52c4;
+    --on-area: #ffffff;
 
     /* Away / toward is a direction, not a verdict: no red and green. */
-    --dir-away: #f0a35e;
-    --dir-toward: #5eb6e6;
+    --dir-away: #9a4d00;
+    --dir-toward: #2b5c8a;
 
-    --glass-bg: rgba(255, 255, 255, 0.04);
-    --glass-hover: rgba(255, 255, 255, 0.09);
-    --glass-border: rgba(255, 255, 255, 0.14);
-    --field-border: rgba(255, 255, 255, 0.42);
+    --glass-bg: rgba(15, 23, 42, 0.035);
+    --glass-hover: rgba(15, 23, 42, 0.07);
+    --glass-border: rgba(15, 23, 42, 0.12);
+    --field-border: rgba(15, 23, 42, 0.5);
 
-    --radius-lg: 20px;
-    --radius-md: 14px;
-    --radius-sm: 10px;
+    --shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.09), 0 2px 4px -2px rgba(15, 23, 42, 0.09);
+    --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.12);
+    --bar-bg: linear-gradient(100deg, #ddf0e6 0%, #dceaf8 45%, #e8e3f8 100%);
+
+    --radius-lg: 24px;
+    --radius-md: 16px;
+    --radius-sm: 12px;
     --gap: 1rem;
 
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
     --font-main: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-[data-theme="light"] {
-    color-scheme: light;
-    --color-bg: #ffffff;
-    --color-surface: #f8fafc;
-    --color-primary: #92400e;
-    --color-on-primary: #ffffff;
-    --color-primary-soft: rgba(146, 64, 14, 0.1);
-    --color-text-primary: #0f172a;
-    --color-text-secondary: #334155;
-    --color-accent: #0369a1;
-    --color-danger: #be123c;
+[data-theme="dark"] {
+    color-scheme: dark;
+    --color-bg: #0f172a;
+    --color-surface: #1e293b;
+    --color-primary: #81e6d9;
+    --color-on-primary: #0f172a;
+    --color-primary-soft: rgba(134, 214, 184, 0.16);
+    --color-text-primary: #f8fafc;
+    --color-text-secondary: #cbd5e1;
+    --color-accent: #8cc7f5;
+    --color-danger: #f6bca4;
 
-    --hex-abrirse: #b45309;
-    --hex-aceptacion: #c2410c;
-    --hex-presente: #047857;
-    --hex-yo: #4f46e5;
-    --hex-valores: #be185d;
-    --hex-accion: #1d4ed8;
-    --hex-analisis: #6d28d9;
+    --pastel-sage: rgba(134, 214, 184, 0.16);
+    --pastel-sky: rgba(140, 187, 240, 0.16);
+    --pastel-peach: rgba(245, 166, 135, 0.16);
+    --pastel-lavender: rgba(178, 160, 240, 0.18);
+    --pastel-butter: rgba(240, 210, 130, 0.16);
+    --ink-sage: #a6e6cf;
+    --ink-sky: #afd0f5;
+    --ink-peach: #f6bca4;
+    --ink-lavender: #cdbff7;
+    --ink-butter: #f1d894;
 
-    --dir-away: #9a4d00;
-    --dir-toward: #0b6b94;
+    /* var() in :root resolves to the light values: declare them again here. */
+    --hex-abrirse: var(--ink-butter);
+    --hex-aceptacion: var(--ink-peach);
+    --hex-presente: var(--ink-sage);
+    --hex-yo: var(--ink-lavender);
+    --hex-valores: #f5b5cf;
+    --hex-accion: var(--ink-sky);
+    --hex-analisis: var(--color-primary);
 
-    --glass-bg: rgba(15, 23, 42, 0.035);
-    --glass-hover: rgba(15, 23, 42, 0.08);
-    --glass-border: rgba(15, 23, 42, 0.14);
-    --field-border: rgba(15, 23, 42, 0.5);
+    --area-0: #7fb6ee;
+    --area-1: #f09a72;
+    --area-2: #63cfa9;
+    --area-3: #b9a5f2;
+    --on-area: #0f172a;
+
+    --dir-away: #f0a35e;
+    --dir-toward: #8cc7f5;
+
+    --glass-bg: rgba(255, 255, 255, 0.05);
+    --glass-hover: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --field-border: rgba(255, 255, 255, 0.45);
+
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.35), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+    --bar-bg: #1e293b;
 }
 
 /* 2 · Base ----------------------------------------------------------------- */
@@ -187,9 +239,21 @@ svg.lucide {
     justify-content: space-between;
     gap: 0.75rem;
     margin: 0 -20px 1rem;
-    padding: calc(8px + env(safe-area-inset-top)) 20px 8px;
-    background: var(--color-bg);
-    border-bottom: 1px solid var(--glass-border);
+    padding: calc(6px + env(safe-area-inset-top)) 20px 9px;
+    background: var(--bar-bg);
+}
+
+/* Pastel strip: the signature both apps share. */
+.app-bar::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: linear-gradient(90deg, #9fd8c3, #a9c9f0, #c6b8f0, #f4bfa6, #f2d48e);
+}
+
+[data-theme="dark"] .app-bar::after {
+    opacity: 0.55;
 }
 
 .app-bar__actions {
@@ -200,7 +264,8 @@ svg.lucide {
 .brand {
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--color-primary);
+    letter-spacing: -0.01em;
+    color: var(--ink-sage);
 }
 
 #btn-sos {
@@ -232,7 +297,11 @@ svg.lucide {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.5rem;
+}
+
+.home-card {
+    margin-bottom: 1rem;
 }
 
 .home-head h2 {
@@ -242,6 +311,10 @@ svg.lucide {
 .view-switch {
     display: flex;
     gap: 0.25rem;
+}
+
+.view-switch .btn-toggle {
+    padding-inline: 0.65rem;
 }
 
 .hexaflex-container {
@@ -269,8 +342,8 @@ svg.lucide {
 }
 
 .hex-core {
-    fill: var(--color-bg);
-    stroke: var(--glass-border);
+    fill: color-mix(in srgb, var(--ink-sage) 14%, var(--color-surface));
+    stroke: none;
 }
 
 .hex-core-label,
@@ -278,7 +351,7 @@ svg.lucide {
     font-size: 12px;
     font-weight: 600;
     text-anchor: middle;
-    fill: var(--color-text-secondary);
+    fill: var(--ink-sage);
 }
 
 .pillar-label {
@@ -314,13 +387,18 @@ svg.lucide {
     fill: var(--color-text-primary);
     /* Halo, so the lines of the hexagon do not run through the words. */
     paint-order: stroke;
-    stroke: var(--color-bg);
+    stroke: var(--color-surface);
     stroke-width: 6px;
     stroke-linejoin: round;
 }
 
 .triflex-pillar ~ .hex-vertex .hex-label {
     stroke: none;
+}
+
+/* Opaque, so the lines of the hexagon stop at the edge of the node. */
+.hex-node {
+    fill: color-mix(in srgb, currentColor 14%, var(--color-surface));
 }
 
 .hex-vertex circle {
@@ -346,18 +424,23 @@ svg.lucide {
     gap: 0.9rem;
     padding: 0.75rem 1rem;
     text-align: left;
-    background: var(--glass-bg);
+    background: color-mix(in srgb, var(--module-color) 12%, var(--color-surface));
     border-color: var(--glass-border);
-    color: var(--color-text-primary);
+    border-left: 4px solid var(--module-color);
+    box-shadow: var(--shadow);
 }
 
 .home-tool:hover {
-    background: var(--glass-hover);
+    background: color-mix(in srgb, var(--module-color) 20%, var(--color-surface));
 }
 
 .home-tool > svg {
     width: 1.4rem;
     height: 1.4rem;
+    color: var(--module-color);
+}
+
+.home-tool strong {
     color: var(--module-color);
 }
 
@@ -390,7 +473,11 @@ button {
     line-height: 1.2;
     cursor: pointer;
     touch-action: manipulation;
-    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
+}
+
+button:active:not(:disabled) {
+    transform: scale(0.97);
 }
 
 button:disabled {
@@ -401,6 +488,7 @@ button:disabled {
 .btn-primary {
     background: var(--color-primary);
     color: var(--color-on-primary);
+    box-shadow: var(--shadow);
 }
 
 .btn-primary:hover {
@@ -409,18 +497,16 @@ button:disabled {
 
 .btn-ghost,
 .btn-toggle,
-.btn-tool,
 .chip {
-    background: var(--glass-bg);
+    background: var(--color-surface);
     border-color: var(--glass-border);
     color: var(--color-text-primary);
 }
 
 .btn-ghost:hover:not(:disabled),
 .btn-toggle:hover,
-.btn-tool:hover,
 button.chip:hover {
-    background: var(--glass-hover);
+    background: var(--pastel-sage);
 }
 
 .btn-icon {
@@ -444,10 +530,10 @@ button.chip:hover {
 }
 
 .btn-toggle.active,
-.btn-tool.active {
-    background: var(--color-primary);
+.chip[aria-pressed="true"] {
+    background: var(--color-primary-soft);
     border-color: var(--color-primary);
-    color: var(--color-on-primary);
+    color: var(--ink-sage);
 }
 
 .btn-pair,
@@ -512,7 +598,7 @@ button.chip:hover {
     min-width: 0;
     min-height: 46px;
     padding: 0.6rem 0.8rem;
-    background: var(--glass-bg);
+    background: var(--color-surface);
     border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);
     color: var(--color-text-primary);
@@ -609,7 +695,11 @@ select.input-field option {
     border-style: solid;
     border-radius: 999px;
     font-size: 0.9rem;
-    font-weight: 500;
+    font-weight: 600;
+}
+
+.chip--start {
+    align-self: flex-start;
 }
 
 span.chip {
@@ -633,7 +723,12 @@ span.chip {
     margin-bottom: 1rem;
 }
 
-.tool-header__icon {
+.tool-header svg.tool-header__icon {
+    width: 40px;
+    height: 40px;
+    padding: 10px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--module-color) 14%, var(--color-surface));
     color: var(--module-color);
 }
 
@@ -650,22 +745,50 @@ span.chip {
     color: var(--color-text-secondary);
 }
 
+/* The active tool is a pastel pill behind its icon, as in the sister app. */
 .tool-selector {
     display: grid;
-    grid-template-columns: repeat(var(--tabs), auto);
-    gap: 0.4rem;
+    grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
     margin-bottom: 1rem;
+    padding: 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
 }
 
 .btn-tool {
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem 0.2rem;
+    gap: 0.15rem;
+    min-height: 52px;
+    padding: 0.3rem 0.1rem;
     font-size: 0.8rem;
+    color: var(--color-text-secondary);
 }
 
 .btn-tool span {
     overflow-wrap: normal;
+}
+
+.btn-tool svg.lucide {
+    box-sizing: content-box;
+    padding: 4px 16px;
+    border-radius: 999px;
+    transition: background-color 0.2s;
+}
+
+.btn-tool:hover,
+.btn-tool.active {
+    color: var(--ink-sage);
+}
+
+.btn-tool.active {
+    font-weight: 700;
+}
+
+.btn-tool.active svg.lucide,
+.btn-tool.active:not(:has(svg)) {
+    background: var(--pastel-sage);
 }
 
 .tool-content,
@@ -684,14 +807,15 @@ span.chip {
     flex-direction: column;
     gap: 0.75rem;
     padding: 1rem;
-    background: var(--glass-bg);
+    background: var(--color-surface);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
 }
 
 .panel-title {
-    font-size: 1rem;
-    color: var(--color-primary);
+    font-size: 1.15rem;
+    color: var(--color-text-primary);
 }
 
 .panel-head {
@@ -811,8 +935,8 @@ summary {
     width: 1.5rem;
     height: 1.5rem;
     border-radius: 50%;
-    border: 1px solid var(--color-primary);
-    color: var(--color-primary);
+    background: var(--pastel-sage);
+    color: var(--ink-sage);
     font-size: 0.8rem;
     font-weight: 700;
 }
@@ -825,6 +949,8 @@ summary {
     min-height: 44px;
     padding: 0.4rem 0.9rem;
     border-color: var(--glass-border);
+    border-radius: 999px;
+    background: var(--color-surface);
     color: var(--color-text-secondary);
     font-size: 0.875rem;
 }
@@ -832,14 +958,14 @@ summary {
 .guide-panel {
     margin-top: 0.5rem;
     padding: 1rem;
-    border-left: 3px solid var(--color-primary);
-    background: var(--glass-bg);
+    border-radius: var(--radius-md);
+    background: var(--pastel-sky);
     font-size: 0.9rem;
 }
 
 .guide-panel h5 {
     margin-bottom: 0.2rem;
-    color: var(--color-primary);
+    color: var(--ink-sky);
 }
 
 .guide-panel p,
@@ -869,9 +995,9 @@ summary {
 /* Scenes stay dark in both themes: thoughts are written in light colours. */
 .scene {
     color-scheme: dark;
-    --color-bg: #0b1220;
-    --color-surface: #111827;
-    --color-primary: #fbbf24;
+    --color-bg: #16233a;
+    --color-surface: #1e293b;
+    --color-primary: #81e6d9;
     --color-text-primary: #ffffff;
     --color-text-secondary: #cbd5e1;
     --glass-bg: rgba(255, 255, 255, 0.06);
@@ -988,53 +1114,172 @@ summary {
 }
 
 .stream-scene {
-    height: 280px;
+    position: relative;
+    height: 290px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, #a3cde3, #8cc4e4 50%, #9fd6f3);
+    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.15);
 }
 
-.stream-flow {
+[data-theme="dark"] .stream-scene {
+    background: linear-gradient(135deg, #123a57, #0f4a70 50%, #17587f);
+}
+
+.stream-scene canvas {
     position: absolute;
     inset: 0;
-    background:
-        repeating-linear-gradient(178deg, transparent 0 22px, rgba(165, 227, 255, 0.07) 22px 24px),
-        linear-gradient(180deg, #0c2a3d, #0a1d2c);
+    width: 100%;
+    height: 100%;
+}
+
+[data-theme="dark"] .stream-scene canvas {
+    opacity: 0.6;
+}
+
+/* Shores */
+.stream-scene::before,
+.stream-scene::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: 26px;
+    background: url('../assets/orilla.svg') repeat-x 0 0 / 260px 26px;
+}
+
+.stream-scene::after {
+    inset: auto 0 0;
+    transform: scaleY(-1);
+    background-position-x: 120px;
+}
+
+[data-theme="dark"] .stream-scene::before,
+[data-theme="dark"] .stream-scene::after {
+    filter: brightness(0.6);
+}
+
+.stream-branch {
+    position: absolute;
+    z-index: 3;
+    width: 74px;
+    height: 22px;
+    margin-left: -37px;
+}
+
+.stream-branch--top {
+    top: 6px;
+    transform: rotate(8deg);
+}
+
+.stream-branch--bottom {
+    bottom: 6px;
+    transform: scaleY(-1) rotate(8deg);
+}
+
+.leaves-layer {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
 }
 
 .leaf-item {
     position: absolute;
-    white-space: nowrap;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    min-height: 58px;
+    padding: 10px 26px 10px 24px;
+    color: #12351f;
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
     will-change: transform;
 }
 
-.leaf-body {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.4rem 0.8rem;
-    border: 1px solid currentColor;
-    border-radius: 0 999px 999px 999px;
-    background: rgba(3, 20, 30, 0.75);
-    font-weight: 500;
+.leaf-item--back {
+    color: #54300a;
+}
+
+.leaf-item--long {
+    padding: 8px 34px 8px 32px;
+    font-size: 0.76rem;
+}
+
+.leaf-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    filter: drop-shadow(0 5px 5px rgba(3, 60, 90, 0.28));
+}
+
+.leaf-art svg {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 .sky-scene {
-    height: 280px;
-    background: linear-gradient(180deg, #1d4f7c, #3c779f);
+    height: 290px;
+    background: linear-gradient(180deg, #a9d3f2, #dceaf8 70%);
 }
 
 .sky-scene--night {
-    background: linear-gradient(180deg, #070b1f, #1e2a4d);
+    background: linear-gradient(180deg, #131d3d, #34487a);
 }
 
+.sky-scenery {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.sky-scene .scene-caption {
+    background: none;
+    font-weight: 600;
+    color: #123c2c;
+}
+
+.sky-scene--night .scene-caption {
+    color: #ffffff;
+}
+
+/* Two bumps behind the pill make the cloud; the text sits on solid white. */
 .cloud-item {
     position: absolute;
     display: inline-flex;
     align-items: center;
     max-width: 44%;
-    padding: 0.25rem 0.25rem 0.25rem 0.9rem;
+    padding: 0.35rem 0.25rem 0.35rem 1rem;
     border-radius: 24px;
-    background: rgba(241, 245, 249, 0.94);
+    background: #ffffff;
     color: #0f172a;
     font-size: 0.9rem;
+    font-weight: 600;
+    filter: drop-shadow(0 4px 5px rgba(15, 40, 70, 0.2));
+}
+
+.cloud-item::before,
+.cloud-item::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -13px;
+    left: 24%;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.cloud-item::after {
+    top: -8px;
+    left: 48%;
+    width: 25px;
+    height: 25px;
 }
 
 .cloud-item .item-remove-btn {
@@ -1166,6 +1411,29 @@ summary {
     display: grid;
     gap: 0.75rem;
     margin-top: 0.5rem;
+}
+
+/* The monster is the same in both positions; only the hands change. */
+.tug-scene {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    border-radius: var(--radius-md);
+}
+
+[data-theme="dark"] .tug-scene {
+    filter: brightness(0.88);
+}
+
+.tug-pulling,
+.tug-loose {
+    transition: opacity 0.4s;
+}
+
+#lucha-panel:not([data-stance="lucha"]) .tug-pulling,
+#lucha-panel[data-stance="lucha"] .tug-loose {
+    opacity: 0;
 }
 
 .lucha-bar {
@@ -1311,8 +1579,9 @@ summary {
     width: 210px;
     height: 210px;
     border-radius: 50%;
-    background: var(--color-primary-soft);
-    border: 2px solid var(--color-primary);
+    background: var(--pastel-sage);
+    border: 2px solid var(--ink-sage);
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--ink-sage) 10%, transparent);
     transition: transform 0s ease-in-out;
 }
 
@@ -1330,12 +1599,22 @@ summary {
 }
 
 .area-selector .btn-toggle {
-    padding-inline: 0.5rem;
+    justify-content: flex-start;
+    padding-inline: 0.6rem;
+    text-align: left;
 }
 
 .area-num {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--area);
+    color: var(--on-area);
+    font-size: 0.8rem;
     font-weight: 700;
-    opacity: 0.8;
 }
 
 .diana-target {
@@ -1345,8 +1624,9 @@ summary {
     aspect-ratio: 1;
     margin: 0 auto;
     border-radius: 50%;
-    background: var(--glass-bg);
+    background: radial-gradient(circle, var(--color-surface), var(--glass-hover)), var(--color-surface);
     border: 1px solid var(--field-border);
+    box-shadow: var(--shadow);
     cursor: crosshair;
     touch-action: manipulation;
 }
@@ -1363,8 +1643,8 @@ summary {
 }
 
 .diana-ring--core {
-    background: color-mix(in srgb, var(--hex-valores) 22%, transparent);
-    border-color: var(--hex-valores);
+    background: var(--pastel-peach);
+    border-color: var(--ink-peach);
 }
 
 .diana-mark {
@@ -1374,8 +1654,8 @@ summary {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: var(--color-bg);
-    border: 2px solid var(--color-text-primary);
+    background: var(--color-surface);
+    border: 3px solid var(--area);
     color: var(--color-text-primary);
     font-size: 0.875rem;
     font-weight: 700;
@@ -1385,9 +1665,9 @@ summary {
 
 .diana-mark.active {
     z-index: 1;
-    background: var(--color-primary);
-    border-color: var(--color-primary);
-    color: var(--color-on-primary);
+    background: var(--area);
+    color: var(--on-area);
+    box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--area);
 }
 
 .diana-legend {
@@ -1440,7 +1720,8 @@ summary {
     display: flex;
     flex-direction: column;
     min-height: 170px;
-    background: var(--glass-bg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
     border: 1px solid var(--glass-border);
     border-top: 3px solid var(--dir-away);
     border-radius: var(--radius-md);
@@ -1646,9 +1927,9 @@ summary {
     padding: 0.7rem 1.1rem;
     background: var(--color-surface);
     color: var(--color-text-primary);
-    border: 1px solid var(--color-primary);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-md);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-lg);
     font-size: 0.9rem;
     font-weight: 500;
     opacity: 0;
@@ -1678,15 +1959,37 @@ summary {
     text-underline-offset: 3px;
 }
 
+#sw-update-banner {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    transform: translateX(-50%);
+    background: var(--color-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    font-size: 0.9rem;
+}
+
 /* 10 · Movimiento ---------------------------------------------------------- */
 
 /* "backwards", never "forwards": a forwards animation keeps winning over the
    inline transform, which is why tilt, mirror and drift had no visible effect. */
-.animate-slide-up {
+/* On the children, not the view: a transformed parent would drag along the tool
+   bar, which is fixed to the screen on phones. */
+.module-view.animate-slide-up > :not(.tool-selector) {
     animation: slide-up 0.35s var(--ease) backwards;
 }
 
-.animate-scale-in {
+.module-view.animate-scale-in > :not(.tool-selector),
+.thought-item.animate-scale-in {
     animation: scale-in 0.3s var(--ease) backwards;
 }
 
@@ -1724,6 +2027,35 @@ summary {
     .distort-wavy { transform: rotate(-2deg) skewX(-6deg); }
 }
 
+/* Phones: the tools of a module sit under the thumb. */
+@media (max-width: 560px) {
+    .module-view > .tool-selector {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 150;
+        margin: 0;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        border-width: 1px 0 0;
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.1);
+    }
+
+    #app:has(.module-view > .tool-selector) {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    body:has(.module-view > .tool-selector) :is(.toast, #sw-update-banner) {
+        bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+}
+
+/* With the on-screen keyboard open the bar would eat what little is left. */
+@media (max-width: 560px) and (pointer: coarse) {
+    body:has(.input-field:focus) .module-view > .tool-selector {
+        display: none;
+    }
+}
+
 @media (max-width: 360px) {
     #app {
         padding-inline: 14px;
@@ -1746,15 +2078,18 @@ summary {
     }
 }
 
+@media (min-width: 680px) {
+    .app-bar {
+        overflow: hidden;
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        box-shadow: var(--shadow);
+    }
+}
+
 @media (min-width: 600px) {
     .btn-quad,
     .summary-actions {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .btn-tool {
-        flex-direction: row;
-        font-size: 0.9rem;
     }
 
     .thought-board,
