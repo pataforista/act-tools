@@ -4,32 +4,15 @@
 
 import { state, saveState } from '../core/state.js';
 import { MATRIX_QUADRANTS, MATRIX_ORDER } from '../data/config.js';
-import {
-    renderModuleHeader, attachHeaderEvents, renderToolTabs, attachToolTabs, focusInput, showToast
-} from '../ui/utils.js';
+import { focusInput, showToast } from '../ui/utils.js';
+import { renderToolModule } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-export function renderAnalisisModule(container, module, { renderHome }) {
-    const tools = [
-        { id: 'matrix', title: 'Matriz', icon: 'layout-grid', render: renderMatrixTool },
-        { id: 'costo', title: 'Costo de evitar', icon: 'scale', render: renderEvitacionTool }
-    ];
-    let activeToolId = 'matrix';
-
-    const render = () => {
-        container.innerHTML = `
-            <div class="module-view animate-slide-up">
-                ${renderModuleHeader(module)}
-                ${renderToolTabs(tools, activeToolId)}
-                <div id="tool-container"></div>
-            </div>
-        `;
-        attachHeaderEvents(renderHome);
-        attachToolTabs(container, (id) => { activeToolId = id; render(); });
-        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
-        if (window.lucide) lucide.createIcons();
-    };
-    render();
+export function renderAnalisisModule(container, tool) {
+    renderToolModule(container, 'analisis', {
+        matrix: renderMatrixTool,
+        costo: renderEvitacionTool
+    }, tool);
 }
 
 function renderMatrixTool(container) {

@@ -4,7 +4,6 @@
 
 import { state, saveState } from '../core/state.js';
 import { openLayer } from '../core/back.js';
-import { modules } from '../data/config.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 let toastHideTimer = null;
@@ -20,8 +19,10 @@ export function showToast(message, { actionLabel, onAction, duration } = {}) {
         toast = document.createElement('div');
         toast.className = 'toast';
         toast.setAttribute('role', 'status');
-        document.body.appendChild(toast);
     }
+    // A modal covers the rest of the page, toasts included.
+    const host = document.querySelector('dialog[open]') || document.body;
+    if (toast.parentNode !== host) host.appendChild(toast);
 
     toast.innerHTML = '';
     const body = document.createElement('div');
@@ -55,10 +56,15 @@ export function dismissToast() {
     document.querySelector('.toast')?.classList.remove('show');
 }
 
-/** Shows a <dialog> that "back" can close too. Resolves with its returnValue. */
+/** Shows a <dialog> that "back" and a tap outside close too. Resolves with its returnValue. */
 export function openDialog(dialog) {
     dialog.showModal();
     const layer = openLayer(() => { if (dialog.open) dialog.close(); });
+    dialog.addEventListener('click', (e) => {
+        if (e.target !== dialog) return;
+        const r = dialog.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close('');
+    });
     return new Promise(resolve => {
         dialog.addEventListener('close', async () => {
             dialog.remove();
@@ -70,10 +76,11 @@ export function openDialog(dialog) {
 
 /**
  * In-app replacement for confirm(). The native <dialog> gives the focus trap,
- * Escape and the return of focus. Resolves true only on explicit acceptance;
- * "Cancelar" has the initial focus because accepting discards work.
+ * Escape and the return of focus. Resolves 'ok', 'safe' (the optional way that
+ * loses nothing) or false. "Cancelar" has the initial focus because accepting
+ * discards work.
  */
-export async function confirmDialog({ title, text, accept }) {
+export async function confirmDialog({ title, text, accept, safe }) {
     const dialog = document.createElement('dialog');
     dialog.className = 'app-dialog';
     dialog.setAttribute('aria-labelledby', 'dialog-title');
@@ -82,14 +89,17 @@ export async function confirmDialog({ title, text, accept }) {
         <form method="dialog">
             <h2 id="dialog-title">${esc(title)}</h2>
             <p id="dialog-text">${esc(text)}</p>
-            <div class="btn-pair">
-                <button class="btn-ghost" value="cancel" autofocus>Cancelar</button>
-                <button class="btn-primary" value="ok">${esc(accept)}</button>
+            <div class="${safe ? 'btn-stack' : 'btn-pair'}">
+                ${safe ? `<button class="btn-primary" value="safe">${esc(safe)}</button>
+                <button class="btn-ghost" value="ok">${esc(accept)}</button>
+                <button class="btn-ghost" value="" autofocus>Cancelar</button>` : `
+                <button class="btn-ghost" value="" autofocus>Cancelar</button>
+                <button class="btn-primary" value="ok">${esc(accept)}</button>`}
             </div>
         </form>
     `;
     document.body.appendChild(dialog);
-    return await openDialog(dialog) === 'ok';
+    return await openDialog(dialog) || false;
 }
 
 /**
@@ -155,7 +165,10 @@ export function attachToolTabs(container, onSelect) {
             stopAnimations();
             dismissToast();
             const id = btn.dataset.id;
+            document.documentElement.dataset.nav = 'tab';
             onSelect(id);
+            // The new tool is read from its start, not from where the last one was left.
+            (container.closest('dialog') || window).scrollTo(0, 0);
             container.querySelector(`.tool-selector .btn-tool[data-id="${id}"]`)?.focus({ preventScroll: true });
         });
     });
@@ -194,33 +207,4 @@ export function attachGrounding(toolKey) {
             saveState();
         });
     });
-}
-
-/**
- * The header names the process the open tool works on. Lucha under "Defusión"
- * or Cielo y Clima under "Momento presente" mislabelled what was being done.
- */
-export function processOf(tools, activeId, fallback) {
-    const id = tools.find(t => t.id === activeId)?.process;
-    return modules.find(m => m.id === id) || fallback;
-}
-
-/**
- * There is no "save" button on purpose: the session lives in this tab only
- * and every change is buffered as it happens. A button that said "Sesión
- * guardada" promised a permanence the app does not have.
- */
-export function renderModuleHeader(module) {
-    return `
-        <header class="tool-header" style="--module-color: ${module.color};">
-            <button type="button" class="btn-ghost btn-icon" id="btn-back" aria-label="Volver a los procesos">←</button>
-            <i data-lucide="${module.icon}" class="tool-header__icon"></i>
-            <h2 class="tool-title" tabindex="-1">${module.plain ? `${module.plain} <small>${module.title}</small>` : module.title}</h2>
-        </header>
-    `;
-}
-
-export function attachHeaderEvents(renderHome) {
-    document.getElementById('btn-back')?.addEventListener('click', renderHome);
-    lucide.createIcons();
 }

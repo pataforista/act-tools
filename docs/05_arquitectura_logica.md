@@ -46,6 +46,15 @@ No existen estados de “éxito” o “fracaso”.
 - No se fuerza secuencia
 - El clínico decide inicio y cierre
 
+Cómo se cumple en pantalla (2026-12-23, `core/back.js` y `ui/shell.js`):
+
+- Una sola barra: volver, título, SOS y menú de sesión. El título abre todas las herramientas; se salta de una a otra sin pasar por el inicio.
+- Pausar, Resumen, Exportar, Cargar y Nueva están en el menú, desde cualquier pantalla.
+- «Atrás» del sistema, la flecha, Escape y tocar fuera de una hoja recorren el mismo camino. Desde cualquier herramienta, un paso lleva al inicio.
+- Nueva y Cargar ofrecen exportar antes de reemplazar.
+- Al recargar se vuelve a la misma pantalla. Solo se recuerda su nombre. Una sesión en pausa sigue tapada.
+- El orden de la lista no es una secuencia ni marca lo ya usado.
+
 ---
 
 ## 5. Memoria y datos

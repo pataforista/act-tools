@@ -16,8 +16,8 @@ const PATTERNS = {
     relax: { label: 'Sin pausas', detail: 'inhala 4 · exhala 6', times: [4, 0, 6, 0] }
 };
 
-/** Renders the screen and returns a cleanup function that stops its timers. */
-export function renderSOSModule(container, { navigateToHome }) {
+/** Fills the SOS dialog and returns a cleanup function that stops its timers. */
+export function renderSOSModule(container) {
     const tools = [
         { id: 'breathing', title: 'Respiración', icon: 'wind' },
         { id: '54321', title: '5-4-3-2-1', icon: 'hand' }
@@ -29,18 +29,17 @@ export function renderSOSModule(container, { navigateToHome }) {
     const render = () => {
         stopBreathing();
         container.innerHTML = `
-            <div class="module-view animate-scale-in">
-                <header class="tool-header" style="--module-color: var(--color-danger);">
-                    <button type="button" class="btn-ghost btn-icon" id="btn-close-sos" aria-label="Cerrar SOS y volver">←</button>
-                    <i data-lucide="anchor" class="tool-header__icon"></i>
-                    <h2 class="tool-title">SOS · Anclaje</h2>
+            <div class="module-view">
+                <header class="sheet-head">
+                    <h2 id="sos-title">SOS · Anclaje</h2>
+                    <button type="button" class="btn-ghost btn-icon" id="btn-close-sos" aria-label="Cerrar SOS y volver"><i data-lucide="x"></i></button>
                 </header>
                 <p class="hint sos-note">Para seguir aquí cuando algo se siente demasiado fuerte. No evalúa riesgo ni sustituye el protocolo de crisis del clínico.</p>
                 ${renderToolTabs(tools, activeTool)}
                 <div id="sos-tool-container"></div>
             </div>
         `;
-        container.querySelector('#btn-close-sos').addEventListener('click', navigateToHome);
+        container.querySelector('#btn-close-sos').addEventListener('click', () => container.close());
         attachToolTabs(container, (id) => { activeTool = id; render(); });
 
         const target = container.querySelector('#sos-tool-container');
@@ -101,6 +100,5 @@ export function renderSOSModule(container, { navigateToHome }) {
     }
 
     render();
-    container.querySelector('#btn-close-sos')?.focus({ preventScroll: true });
     return stopBreathing;
 }

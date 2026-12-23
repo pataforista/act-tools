@@ -5,44 +5,21 @@
 import { state, saveState } from '../core/state.js';
 import { radioAudio } from '../core/audio.js';
 import {
-    renderModuleHeader, processOf, attachHeaderEvents, renderToolTabs, attachToolTabs,
     renderGrounding, attachGrounding, focusInput, findRoom, prefersReducedMotion, showToast
 } from '../ui/utils.js';
 import { createStream } from '../core/arroyo.js';
 import { tugScene } from '../ui/arte.js';
 import { animateDefusion } from '../core/animations.js';
+import { renderToolModule } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-export function renderAbrirseModule(container, module, { renderHome, initialTool } = {}) {
-    const tools = [
-        { id: 'visualizador', title: 'Visualizador', icon: 'brain', process: 'defusion', render: renderVisualizadorPensamientosTool },
-        { id: 'hojas', title: 'Hojas', icon: 'leaf', process: 'defusion', render: renderHojasAguaTool },
-        { id: 'radio', title: 'Radio', icon: 'radio', process: 'defusion', render: renderRadioDoomGloomTool },
-        { id: 'lucha', title: 'Lucha', icon: 'zap', process: 'aceptacion', render: renderInterruptorLuchaTool }
-    ];
-
-    let activeToolId = tools.some(t => t.id === initialTool) ? initialTool : 'visualizador';
-
-    const render = () => {
-        container.innerHTML = `
-            <div class="module-view animate-slide-up">
-                ${renderModuleHeader(processOf(tools, activeToolId, module))}
-                ${renderToolTabs(tools, activeToolId)}
-                <div id="tool-container"></div>
-            </div>
-        `;
-
-        attachHeaderEvents(renderHome);
-        attachToolTabs(container, (id) => {
-            radioAudio.stop();
-            activeToolId = id;
-            render();
-        });
-        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
-        if (window.lucide) lucide.createIcons();
-    };
-
-    render();
+export function renderAbrirseModule(container, tool) {
+    renderToolModule(container, 'abrirse', {
+        visualizador: renderVisualizadorPensamientosTool,
+        hojas: renderHojasAguaTool,
+        radio: renderRadioDoomGloomTool,
+        lucha: renderInterruptorLuchaTool
+    }, tool);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

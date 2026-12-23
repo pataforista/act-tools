@@ -11,7 +11,9 @@
  */
 
 import { state, saveState } from '../core/state.js';
-import { renderModuleHeader, attachHeaderEvents, showToast, dismissToast, confirmDialog } from '../ui/utils.js';
+import { modules } from '../data/config.js';
+import { setBar } from '../ui/shell.js';
+import { showToast, dismissToast, confirmDialog } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 const CAPACITY = { small: 1.3, medium: 1.0, large: 0.75 };
@@ -102,22 +104,21 @@ function buildCupSVG(rawLoad, size) {
     `;
 }
 
-export function renderEstresModule(container, config, { renderHome }) {
+export function renderEstresModule(container) {
     const est = state.persistence.estres;
     let activeTab = 'carga';
     let responseDraft = '';
     let loadDraft = '';
 
+    setBar(modules.find(m => m.id === 'estres'));
     container.innerHTML = `
-        <div class="module-view animate-slide-up">
-            ${renderModuleHeader(config)}
+        <div class="module-view">
             <div class="tool-content">
                 <p class="tool-intro">El agua es lo que llevas encima. El vaso es el espacio que tienes para llevarlo.</p>
                 <div id="estres-body"></div>
             </div>
         </div>
     `;
-    attachHeaderEvents(renderHome);
     const body = container.querySelector('#estres-body');
 
     const statusText = () => {

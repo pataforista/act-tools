@@ -17,6 +17,7 @@ const ASSETS = [
     './data/config.js',
     './ui/arte.js',
     './ui/utils.js',
+    './ui/shell.js',
     './modules/hexaflex.js',
     './modules/abrirse.js',
     './modules/presente.js',

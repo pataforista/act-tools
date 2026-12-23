@@ -2,14 +2,14 @@
  * ACT In-Session Instrument v1.x
  * Modular Entry Point
  *
- * v1.x sin registro longitudinal: la app abre directamente en el Hexaflex de
- * una sesión de trabajo. Exportar / Cargar / Nueva viven en la cabecera.
+ * v1.x sin registro longitudinal: la app abre en el Hexaflex de una sesión de
+ * trabajo. Pausar / Exportar / Cargar / Nueva están en el menú de la barra.
  */
 
 import { state, resetSession, hasSessionContent } from './core/state.js';
 import { exportSessionToFile, importSessionFromFile } from './core/sessionio.js';
-import { openLayer, closeAllLayers, initBack } from './core/back.js';
-import { modules } from './data/config.js';
+import { openLayer, closeAllLayers, goBack, initBack } from './core/back.js';
+import { TOOLS } from './data/config.js';
 import { renderHexaflexModule } from './modules/hexaflex.js';
 import { renderAbrirseModule } from './modules/abrirse.js';
 import { renderPresenteModule } from './modules/presente.js';
@@ -19,52 +19,48 @@ import { renderResumenModule, renderHomeworkScreen } from './modules/resumen.js'
 import { renderSOSModule } from './modules/sos.js';
 import { renderEstresModule } from './modules/estres.js';
 import { showToast, dismissToast, confirmDialog, openDialog, stopAnimations } from './ui/utils.js';
+import { setHomeBar, lastScreen, openSwitcher, openSessionMenu } from './ui/shell.js';
 import { radioAudio } from './core/audio.js';
 
 const mainContent = document.getElementById('main-content');
 
 /**
- * Global Routing
+ * Session actions
  */
 
-// The SOS crisis button is a floating global control.
-function setSosVisible(visible) {
-    const btn = document.getElementById('btn-sos');
-    if (btn) btn.style.display = visible ? 'flex' : 'none';
-}
-
 // Starting or loading a session replaces the one on screen, and there is no copy.
-async function mayReplaceSession(title, accept) {
-    return !hasSessionContent() || confirmDialog({
+async function mayReplaceSession(title, verb) {
+    if (!hasSessionContent()) return true;
+    const answer = await confirmDialog({
         title,
-        text: 'Se borra lo que hay en pantalla. Si quieres conservarlo, cancela y exporta primero.',
-        accept
+        text: 'Se borra lo escrito en esta sesión y no queda copia.',
+        safe: `Exportar y ${verb}`,
+        accept: `${verb[0].toUpperCase()}${verb.slice(1)} sin exportar`
     });
+    if (answer === 'safe') exportSessionToFile();
+    return !!answer;
 }
 
-// Acciones de sesión disponibles en la cabecera del Hexaflex y en el Resumen.
-const sessionMenu = {
-    onNew: async () => {
-        if (!await mayReplaceSession('¿Empezar una sesión nueva?', 'Empezar')) return;
-        resetSession();
-        await navigateToHome();
-        showToast('Nueva sesión iniciada');
-    },
-    onExport: () => {
-        exportSessionToFile();
-        showToast('Sesión exportada (.json)');
-    },
-    onImport: () => triggerImport()
-};
+async function newSession() {
+    if (!await mayReplaceSession('¿Empezar una sesión nueva?', 'empezar')) return;
+    resetSession();
+    await navigateToHome();
+    showToast('Nueva sesión iniciada');
+}
 
-function triggerImport() {
+function exportSession() {
+    exportSessionToFile();
+    showToast('Sesión exportada (.json)');
+}
+
+function importSession() {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'application/json,.json';
     input.addEventListener('change', () => {
         const file = input.files?.[0];
         if (!file) return;
-        importSessionFromFile(file, () => mayReplaceSession('¿Cargar esta sesión?', 'Cargar'))
+        importSessionFromFile(file, () => mayReplaceSession('¿Cargar esta sesión?', 'cargar'))
             .then(async (loaded) => {
                 if (!loaded) return;
                 await navigateToHome();
@@ -78,70 +74,16 @@ function triggerImport() {
     input.click();
 }
 
-// Every screen change starts clean: no loops running on detached nodes, no
-// radio static left on, and the new screen read from the top.
-function leaveScreen() {
-    stopAnimations();
+// While paused, a reload must not uncover the session.
+const PAUSE_KEY = 'act_paused';
+const markPaused = (on) => {
+    try { on ? sessionStorage.setItem(PAUSE_KEY, '1') : sessionStorage.removeItem(PAUSE_KEY); } catch { /* storage blocked */ }
+};
+const wasPaused = () => { try { return !!sessionStorage.getItem(PAUSE_KEY); } catch { return false; } };
+
+async function pause() {
     radioAudio.stop();
-    dismissToast();
-}
-
-function enterScreen() {
-    window.scrollTo(0, 0);
-    mainContent.querySelector('h2')?.focus({ preventScroll: true });
-}
-
-// Goes back through whatever is open; the lowest layer draws the start screen.
-async function navigateToHome() {
-    if (!await closeAllLayers()) renderHome();
-}
-
-function renderHome() {
-    leaveScreen();
-    setSosVisible(true);
-    renderHexaflexModule(mainContent, { modules, loadModule, renderHome: navigateToHome, togglePause, sessionMenu });
-    window.scrollTo(0, 0);
-}
-
-function renderResumenView() {
-    leaveScreen();
-    renderResumenModule(mainContent, { navigateToHome, renderHomeworkView, onNew: sessionMenu.onNew });
-    enterScreen();
-}
-
-function renderHomeworkView() {
-    leaveScreen();
-    const layer = openLayer(renderResumenView);
-    renderHomeworkScreen(mainContent, state.persistence, layer.close);
-    enterScreen();
-}
-
-function loadModule(id) {
-    openLayer(renderHome);
-    if (id === 'resumen') {
-        renderResumenView();
-        return;
-    }
-    leaveScreen();
-
-    const config = modules.find(m => m.id === id);
-    if (!config) return;
-
-    if (id === 'abrirse' || id === 'defusion') renderAbrirseModule(mainContent, config, { renderHome: navigateToHome });
-    else if (id === 'aceptacion') renderAbrirseModule(mainContent, config, { renderHome: navigateToHome, initialTool: 'lucha' });
-    else if (id === 'presente') renderPresenteModule(mainContent, config, { renderHome: navigateToHome });
-    else if (id === 'yo') renderPresenteModule(mainContent, config, { renderHome: navigateToHome, initialTool: 'cielo' });
-    else if (id === 'importa') renderImportaModule(mainContent, config, { renderHome: navigateToHome });
-    else if (id === 'accion') renderImportaModule(mainContent, config, { renderHome: navigateToHome, initialTool: 'paso' });
-    else if (id === 'analisis') renderAnalisisModule(mainContent, config, { renderHome: navigateToHome });
-    else if (id === 'estres') renderEstresModule(mainContent, config, { renderHome: navigateToHome });
-    enterScreen();
-}
-
-function togglePause() {
-    radioAudio.stop();
-    // A native dialog: focus stays inside, Escape works wherever the focus is,
-    // and it goes back to "Pausar" on close.
+    markPaused(true);
     const dialog = document.createElement('dialog');
     dialog.id = 'pause-overlay';
     dialog.setAttribute('aria-labelledby', 'pause-title');
@@ -155,7 +97,8 @@ function togglePause() {
     `;
     document.body.appendChild(dialog);
     lucide.createIcons();
-    openDialog(dialog);
+    await openDialog(dialog);
+    markPaused(false);
 }
 
 function applyTheme() {
@@ -163,58 +106,128 @@ function applyTheme() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.theme === 'dark' ? '#1e293b' : '#ddf0e6');
 }
 
-function init() {
-    initBack();
-    renderHome();
+function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme();
+    try { localStorage.setItem('act_theme', state.theme); } catch { /* storage blocked: the theme lasts this visit */ }
+}
 
-    // Global Elements
-    const sosBtn = document.getElementById('btn-sos');
-    sosBtn?.addEventListener('click', () => {
-        radioAudio.stop();
-        dismissToast();
-        const scrollBefore = window.scrollY;
-        mainContent.style.display = 'none';
-        setSosVisible(false); // the SOS screen has its own "Cerrar"; a second floating SOS button here is just clutter
-        let sosContainer = document.getElementById('sos-content');
-        if (!sosContainer) {
-            sosContainer = document.createElement('main');
-            sosContainer.id = 'sos-content';
-            sosContainer.className = 'screen';
-            mainContent.parentNode.insertBefore(sosContainer, mainContent.nextSibling);
-        }
-        sosContainer.style.display = 'block';
+/**
+ * Screens. `nav` tells the entrance which way we are going.
+ */
 
-        const layer = openLayer(() => {
-            window.removeEventListener('keydown', handleSosKey);
-            cleanupSos?.();
-            // Emptied, not just hidden: its fields share ids with the tool underneath.
-            sosContainer.innerHTML = '';
-            sosContainer.style.display = 'none';
-            mainContent.style.display = 'block';
-            setSosVisible(true);
-            sosBtn.focus({ preventScroll: true });
-            window.scrollTo(0, scrollBefore); // back to the exact point of the exercise
-        });
+// Every screen change starts clean: no loops running on detached nodes, no
+// radio static left on.
+function leaveScreen(nav) {
+    stopAnimations();
+    radioAudio.stop();
+    dismissToast();
+    document.documentElement.dataset.nav = nav;
+}
 
-        const handleSosKey = (e) => {
-            if (e.key === 'Escape' && sosContainer.style.display !== 'none') {
-                layer.close();
-            }
-        };
+function enterScreen() {
+    lucide.createIcons();
+    window.scrollTo(0, 0);
+    document.querySelector('.bar-title')?.focus({ preventScroll: true });
+}
 
-        window.addEventListener('keydown', handleSosKey);
+// Where the start screen was left, to come back to the same point.
+let homeSpot = null;
 
-        const cleanupSos = renderSOSModule(sosContainer, {
-            navigateToHome: layer.close
-        });
-        window.scrollTo(0, 0);
-    });
+function renderHome(nav = 'back') {
+    leaveScreen(nav);
+    setHomeBar();
+    renderHexaflexModule(mainContent, { loadModule, onSwitch: switchTool });
+    window.scrollTo(0, homeSpot?.y || 0);
+    if (homeSpot) mainContent.querySelector(`[data-target="${homeSpot.id}"]`)?.focus({ preventScroll: true });
+    homeSpot = null;
+}
 
-    const themeBtn = document.getElementById('theme-toggle');
-    themeBtn?.addEventListener('click', () => {
-        state.theme = state.theme === 'dark' ? 'light' : 'dark';
-        applyTheme();
-        try { localStorage.setItem('act_theme', state.theme); } catch { /* storage blocked: the theme lasts this visit */ }
+// Goes back through whatever is open; the lowest layer draws the start screen.
+async function navigateToHome() {
+    if (!await closeAllLayers()) renderHome();
+    window.scrollTo(0, 0);
+}
+
+function renderResumenView(nav = 'forward') {
+    leaveScreen(nav);
+    renderResumenModule(mainContent, { renderHomeworkView, onNew: newSession });
+    enterScreen();
+}
+
+function renderHomeworkView() {
+    leaveScreen('forward');
+    openLayer(() => renderResumenView('back'));
+    renderHomeworkScreen(mainContent, state.persistence);
+    enterScreen();
+}
+
+const MODULES = {
+    abrirse: renderAbrirseModule,
+    presente: renderPresenteModule,
+    importa: renderImportaModule,
+    analisis: renderAnalisisModule
+};
+
+/** Opens a process over the start screen, at `tool` or at its first tool. */
+function loadModule(id, tool) {
+    const entry = TOOLS.find(t => t.process === id && (!tool || t.id === tool));
+    if (!entry && id !== 'resumen') return;
+    homeSpot = { id, y: window.scrollY };
+    openLayer(renderHome);
+    if (id === 'resumen') {
+        renderResumenView();
+        return;
+    }
+    leaveScreen('forward');
+    if (id === 'estres') renderEstresModule(mainContent);
+    else MODULES[entry.module](mainContent, entry.id);
+    enterScreen();
+}
+
+/** From any screen to any other: "back" still leads to the start, in one step. */
+async function goTo(id, tool) {
+    await closeAllLayers();
+    loadModule(id, tool);
+}
+
+async function switchTool() {
+    const target = await openSwitcher();
+    if (target) await goTo(target.id, target.tool);
+}
+
+async function openMenu() {
+    const action = await openSessionMenu(state.theme);
+    if (action === 'pause') pause();
+    else if (action === 'resumen' && lastScreen()?.id === 'hoja') goBack();
+    else if (action === 'resumen' && lastScreen()?.id !== 'resumen') goTo('resumen');
+    else if (action === 'export') exportSession();
+    else if (action === 'import') importSession();
+    else if (action === 'theme') toggleTheme();
+    else if (action === 'new') newSession();
+}
+
+// A modal over the exercise: closing it leaves the exercise as it was.
+async function openSOS() {
+    radioAudio.stop();
+    dismissToast();
+    const dialog = document.createElement('dialog');
+    dialog.id = 'sos-content';
+    dialog.setAttribute('aria-labelledby', 'sos-title');
+    document.body.appendChild(dialog);
+    const cleanup = renderSOSModule(dialog);
+    await openDialog(dialog);
+    cleanup();
+}
+
+async function init() {
+    applyTheme();
+    document.getElementById('btn-back').addEventListener('click', goBack);
+    document.getElementById('btn-menu').addEventListener('click', openMenu);
+    document.getElementById('btn-sos').addEventListener('click', openSOS);
+    // The title is drawn anew with each screen.
+    document.getElementById('bar-title').addEventListener('click', (e) => {
+        if (e.target.closest('#btn-switch')) switchTool();
     });
 
     // anime.js already suspends and resumes its own loops with the tab; pausing
@@ -223,8 +236,19 @@ function init() {
         if (document.hidden) radioAudio.stop();
     });
 
-    applyTheme();
+    // A reload, or a phone that closed the tab, returns to the same screen.
+    const last = lastScreen();
+    const paused = wasPaused();
+    renderHome('none');
     lucide.createIcons();
+    await initBack();
+    if (last?.id === 'hoja') {
+        loadModule('resumen');
+        renderHomeworkView();
+    } else if (last) {
+        loadModule(last.id, last.tool);
+    }
+    if (paused) pause();
 }
 
 // Initial render

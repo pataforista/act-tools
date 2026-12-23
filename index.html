@@ -41,10 +41,11 @@
     <div id="app">
         <!-- Application Content will be injected here -->
         <header class="app-bar">
-            <h1 class="brand">ACT In-Session</h1>
+            <button type="button" id="btn-back" class="btn-icon" aria-label="Volver" title="Volver" hidden><i data-lucide="arrow-left"></i></button>
+            <div id="bar-title"><h1 class="brand">ACT In-Session</h1></div>
             <div class="app-bar__actions">
                 <button type="button" id="btn-sos" aria-label="Abrir SOS: herramientas de anclaje" title="SOS · Anclaje">SOS</button>
-                <button type="button" id="theme-toggle" class="btn-ghost btn-icon" aria-label="Cambiar entre tema claro y oscuro" title="Cambiar tema"><i data-lucide="sun-medium"></i></button>
+                <button type="button" id="btn-menu" class="btn-icon" aria-label="Menú de sesión" title="Menú de sesión" aria-haspopup="dialog"><i data-lucide="ellipsis-vertical"></i></button>
             </div>
         </header>
 

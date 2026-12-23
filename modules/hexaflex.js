@@ -2,7 +2,7 @@
  * ACT In-Session - Hexaflex Module
  */
 
-import { state, saveState } from '../core/state.js';
+import { state } from '../core/state.js';
 import { animateHexaflexEntrance } from '../core/animations.js';
 
 // The six processes in their usual arrangement. Functional analysis is not one
@@ -30,7 +30,7 @@ const at = (angle, r = RADIUS) => ({
 });
 
 export function renderHexaflexModule(container, deps) {
-    const { loadModule, togglePause, sessionMenu } = deps;
+    const { loadModule, onSwitch } = deps;
     const isTriflex = state.viewMode === 'triflex';
 
     const pillarLines = () => PILLARS.map(p => {
@@ -44,13 +44,6 @@ export function renderHexaflexModule(container, deps) {
 
     container.innerHTML = `
         <div class="module-view" aria-labelledby="main-heading">
-            <div class="session-bar" role="group" aria-label="Sesión">
-                <button type="button" class="btn-ghost" id="btn-pause"><i data-lucide="pause"></i>Pausar</button>
-                <button type="button" class="btn-ghost" id="btn-import-session" title="Cargar una sesión desde un archivo .json"><i data-lucide="folder-open"></i>Cargar</button>
-                <button type="button" class="btn-ghost" id="btn-export-session" title="Exportar la sesión a un archivo .json"><i data-lucide="download"></i>Exportar</button>
-                <button type="button" class="btn-ghost" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva</button>
-            </div>
-
             <section class="panel home-card">
             <div class="home-head">
                 <h2 id="main-heading" tabindex="-1">¿Por dónde empezamos?</h2>
@@ -88,7 +81,7 @@ export function renderHexaflexModule(container, deps) {
     }).join('')}
                 </svg>
             </div>
-
+            <button type="button" class="btn-ghost btn-block" id="btn-all-tools" aria-haspopup="dialog"><i data-lucide="layout-grid"></i>Todas las herramientas</button>
             </section>
 
             <div class="home-tools">
@@ -113,10 +106,7 @@ export function renderHexaflexModule(container, deps) {
     document.getElementById('toggle-hex')?.addEventListener('click', () => setView('hexaflex'));
     document.getElementById('toggle-tri')?.addEventListener('click', () => setView('triflex'));
 
-    document.getElementById('btn-pause')?.addEventListener('click', togglePause);
-    document.getElementById('btn-import-session')?.addEventListener('click', () => sessionMenu?.onImport?.());
-    document.getElementById('btn-export-session')?.addEventListener('click', () => { saveState(); sessionMenu?.onExport?.(); });
-    document.getElementById('btn-new-session')?.addEventListener('click', () => sessionMenu?.onNew?.());
+    document.getElementById('btn-all-tools')?.addEventListener('click', onSwitch);
 
     lucide.createIcons();
     animateHexaflexEntrance('.animate-entrance');

@@ -4,36 +4,18 @@
 
 import { state, saveState } from '../core/state.js';
 import {
-    renderModuleHeader, processOf, attachHeaderEvents, renderToolTabs, attachToolTabs,
     renderGrounding, attachGrounding, focusInput, findRoom, prefersReducedMotion, showToast
 } from '../ui/utils.js';
 import { skyScenery } from '../ui/arte.js';
+import { renderToolModule } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-export function renderPresenteModule(container, module, { renderHome, initialTool } = {}) {
-    const tools = [
-        { id: 'stop', title: 'STOP', icon: 'octagon', process: 'presente', render: renderSTOPTool },
-        { id: 'sentidos', title: '5 Sentidos', icon: 'hand', process: 'presente', render: render5SentidosTool },
-        { id: 'cielo', title: 'Cielo y Clima', icon: 'cloud', process: 'yo', render: renderCieloYClimaTool }
-    ];
-
-    let activeToolId = tools.some(t => t.id === initialTool) ? initialTool : 'stop';
-
-    const render = () => {
-        container.innerHTML = `
-            <div class="module-view animate-slide-up">
-                ${renderModuleHeader(processOf(tools, activeToolId, module))}
-                ${renderToolTabs(tools, activeToolId)}
-                <div id="tool-container"></div>
-            </div>
-        `;
-        attachHeaderEvents(renderHome);
-        attachToolTabs(container, (id) => { activeToolId = id; render(); });
-        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
-        if (window.lucide) lucide.createIcons();
-    };
-
-    render();
+export function renderPresenteModule(container, tool) {
+    renderToolModule(container, 'presente', {
+        stop: renderSTOPTool,
+        sentidos: render5SentidosTool,
+        cielo: renderCieloYClimaTool
+    }, tool);
 }
 
 // Only that the practice happened, so the summary can show it. Never how many
@@ -104,7 +86,7 @@ function renderSTOPTool(container) {
                     ${done ? `
                         <h3 tabindex="-1">Nota que sigues aquí</h3>
                         ${notes.proceed.trim() ? `<p class="step-text">Elegiste: ${esc(notes.proceed.trim())}</p>` : '<p class="step-text">Lo que apareció puede seguir presente mientras das el siguiente paso.</p>'}
-                        <button type="button" class="btn-ghost" id="stop-restart">Volver al inicio</button>
+                        <button type="button" class="btn-ghost" id="stop-restart">Repetir</button>
                     ` : `
                         <h3 tabindex="-1">${s.title}</h3>
                         ${s.body}
@@ -166,7 +148,7 @@ export function render5SentidosTool(container) {
                     ${done ? `
                         <h3 tabindex="-1">Nota que sigues aquí</h3>
                         <p class="step-text">Lo que sentías puede seguir presente, junto con la sala, los sonidos y tu cuerpo.</p>
-                        <button type="button" class="btn-ghost" data-act="restart">Volver al inicio</button>
+                        <button type="button" class="btn-ghost" data-act="restart">Repetir</button>
                     ` : `
                         <div class="sense-count"><i data-lucide="${s.icon}"></i>${s.count}</div>
                         <h3 tabindex="-1">${s.item}</h3>

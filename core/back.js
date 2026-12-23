@@ -33,6 +33,11 @@ export function openLayer(onClose) {
     };
 }
 
+/** What the arrow in the bar does: the same as the system's "back". */
+export function goBack() {
+    return layers.length ? jump(-1) : Promise.resolve();
+}
+
 /** Closes everything. False if there was nothing open. */
 export async function closeAllLayers() {
     if (!layers.length) return false;
@@ -40,7 +45,8 @@ export async function closeAllLayers() {
     return true;
 }
 
-export function initBack() {
+/** Resolves when the history is back at the start screen. */
+export async function initBack() {
     history.scrollRestoration = 'manual';
     window.addEventListener('popstate', (e) => {
         const depth = e.state?.depth || 0;
@@ -54,6 +60,6 @@ export function initBack() {
         }
         done?.resolve();
     });
-    // After a reload the app starts at the beginning, but its entries remain.
-    if (history.state?.depth) jump(-history.state.depth);
+    // After a reload the entries remain but the layers do not: go back to the first.
+    if (history.state?.depth) await jump(-history.state.depth);
 }

@@ -7,6 +7,7 @@ import { exportSessionToFile } from '../core/sessionio.js';
 import { showToast } from '../ui/utils.js';
 import { FEAR_LABELS, DARE_LABELS, MATRIX_QUADRANTS } from '../data/config.js';
 import { weightLabel } from './estres.js';
+import { setBar } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 const GROUNDING_TOOLS = [
@@ -322,21 +323,24 @@ async function copyToClipboard(text) {
     }
 }
 
-export function renderResumenModule(container, { navigateToHome, renderHomeworkView, onNew }) {
+export function renderResumenModule(container, { renderHomeworkView, onNew }) {
     const p = state.persistence;
     const touched = computeTouchedProcesses(p);
+    const date = new Date(p.date).toLocaleDateString('es');
+    setBar({ id: 'resumen', title: 'Resumen de sesión', sub: date });
 
     container.innerHTML = `
         <div class="module-view">
-            <header class="tool-header" style="--module-color: var(--color-primary);">
-                <p class="print-only-header"><strong>ACT In-Session</strong> · Resumen clínico de consulta</p>
-                <button type="button" class="btn-ghost btn-icon" id="btn-back-resumen" aria-label="Volver a los procesos">←</button>
-                <i data-lucide="clipboard-list" class="tool-header__icon"></i>
-                <h2 class="tool-title" tabindex="-1">Resumen de sesión <small>${new Date(p.date).toLocaleDateString('es')}</small></h2>
-                <button type="button" class="btn-ghost btn-icon" id="btn-print-resumen" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF"><i data-lucide="printer"></i></button>
-            </header>
+            <p class="print-only-header"><strong>ACT In-Session</strong> · Resumen clínico de consulta · ${date}</p>
 
             <div class="tool-content">
+                <div class="summary-actions">
+                    <button type="button" class="btn-primary" id="btn-homework-view"><i data-lucide="file-text"></i>Hoja del consultante</button>
+                    <button type="button" class="btn-ghost" id="btn-export-json"><i data-lucide="download"></i>Exportar</button>
+                    <button type="button" class="btn-ghost" id="btn-print-resumen"><i data-lucide="printer"></i>Imprimir</button>
+                    <button type="button" class="btn-ghost" id="btn-copy-summary"><i data-lucide="copy"></i>Copiar</button>
+                </div>
+
                 <section class="panel">
                     <h3 class="panel-title">Procesos que aparecieron</h3>
                     <ul class="process-list">
@@ -349,13 +353,8 @@ export function renderResumenModule(container, { navigateToHome, renderHomeworkV
 
                 ${renderSummarySections(p)}
 
-                <div class="summary-actions">
-                    <button type="button" class="btn-primary" id="btn-export-json"><i data-lucide="download"></i>Exportar sesión</button>
-                    <button type="button" class="btn-ghost" id="btn-copy-summary"><i data-lucide="copy"></i>Copiar texto</button>
-                    <button type="button" class="btn-ghost" id="btn-homework-view"><i data-lucide="file-text"></i>Hoja del consultante</button>
-                    <button type="button" class="btn-ghost" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva sesión</button>
-                </div>
                 <p class="hint hint--center">La app no guarda sesiones: al cerrar la pestaña se borra. Exporta el archivo .json para el expediente o para retomarla después.</p>
+                <button type="button" class="btn-ghost btn-block" id="btn-new-session"><i data-lucide="file-plus"></i>Nueva sesión</button>
             </div>
         </div>
     `;
@@ -363,8 +362,7 @@ export function renderResumenModule(container, { navigateToHome, renderHomeworkV
     if (window.lucide) lucide.createIcons();
 
     document.getElementById('btn-print-resumen')?.addEventListener('click', () => window.print());
-    document.getElementById('btn-back-resumen').addEventListener('click', navigateToHome);
-    document.getElementById('btn-homework-view').addEventListener('click', () => renderHomeworkView(p));
+    document.getElementById('btn-homework-view').addEventListener('click', renderHomeworkView);
     document.getElementById('btn-copy-summary').addEventListener('click', () => copyToClipboard(buildSummaryText(p)));
     document.getElementById('btn-export-json').addEventListener('click', () => {
         exportSessionToFile();
@@ -373,9 +371,11 @@ export function renderResumenModule(container, { navigateToHome, renderHomeworkV
     document.getElementById('btn-new-session').addEventListener('click', onNew);
 }
 
-export function renderHomeworkScreen(container, session, onBack) {
+export function renderHomeworkScreen(container, session) {
     const p = session || state.persistence;
     const g = p.grounding || {};
+    const date = new Date(p.date).toLocaleDateString('es');
+    setBar({ id: 'hoja', title: 'Hoja del consultante', sub: date }, { canSwitch: false });
 
     const acciones = GROUNDING_TOOLS
         .filter(t => (g[t.key]?.accion || '').trim())
@@ -414,17 +414,13 @@ export function renderHomeworkScreen(container, session, onBack) {
     ].join('');
 
     container.innerHTML = `
-        <div class="module-view animate-slide-up">
-            <header class="tool-header" style="--module-color: var(--color-primary);">
-                <p class="print-only-header"><strong>ACT In-Session</strong> · Hoja del consultante</p>
-                <button type="button" class="btn-ghost btn-icon" id="btn-back-homework" aria-label="Volver al resumen">←</button>
-                <h2 class="tool-title" tabindex="-1">Hoja del consultante <small>${new Date(p.date).toLocaleDateString('es')}</small></h2>
-                <button type="button" class="btn-ghost btn-icon" id="btn-print-homework" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF"><i data-lucide="printer"></i></button>
-            </header>
+        <div class="module-view">
+            <p class="print-only-header"><strong>ACT In-Session</strong> · Hoja del consultante · ${date}</p>
             <div class="tool-content">
                 ${blocks.trim() ? `
                     <p class="tool-intro">Lo que elegiste en la sesión. No son obligaciones ni metas: recuerdan hacia dónde quisiste moverte.</p>
                     ${blocks}
+                    <button type="button" class="btn-primary btn-block" id="btn-print-homework"><i data-lucide="printer"></i>Imprimir o PDF</button>
                 ` : `
                     <section class="panel">
                         <p>Todavía no hay nada que llevar. Esta hoja se arma con el paso mínimo, la Diana y las acciones que se escriban en cada herramienta.</p>
@@ -436,5 +432,4 @@ export function renderHomeworkScreen(container, session, onBack) {
 
     if (window.lucide) lucide.createIcons();
     document.getElementById('btn-print-homework')?.addEventListener('click', () => window.print());
-    document.getElementById('btn-back-homework').addEventListener('click', onBack);
 }

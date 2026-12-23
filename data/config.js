@@ -19,6 +19,24 @@ export const modules = [
     { id: 'estres', title: 'Vaso de estrés', icon: 'cup-soda', color: 'var(--hex-accion)' }
 ];
 
+// Every tool: the tabs of each module and the panel that jumps to any of them.
+// `process` is the entry of `modules` it works on.
+export const TOOLS = [
+    { id: 'visualizador', module: 'abrirse', process: 'defusion', title: 'Visualizador', icon: 'brain' },
+    { id: 'hojas', module: 'abrirse', process: 'defusion', title: 'Hojas', icon: 'leaf' },
+    { id: 'radio', module: 'abrirse', process: 'defusion', title: 'Radio', icon: 'radio' },
+    { id: 'lucha', module: 'abrirse', process: 'aceptacion', title: 'Lucha', icon: 'zap' },
+    { id: 'stop', module: 'presente', process: 'presente', title: 'STOP', icon: 'octagon' },
+    { id: 'sentidos', module: 'presente', process: 'presente', title: '5 Sentidos', icon: 'hand' },
+    { id: 'cielo', module: 'presente', process: 'yo', title: 'Cielo y Clima', icon: 'cloud' },
+    { id: 'diana', module: 'importa', process: 'importa', title: 'Diana', icon: 'target' },
+    { id: 'paso', module: 'importa', process: 'accion', title: 'Paso mínimo', icon: 'footprints' },
+    { id: 'dare', module: 'importa', process: 'accion', title: 'Lo que me frena', icon: 'git-compare' },
+    { id: 'matrix', module: 'analisis', process: 'analisis', title: 'Matriz', icon: 'layout-grid' },
+    { id: 'costo', module: 'analisis', process: 'analisis', title: 'Costo de evitar', icon: 'scale' },
+    { id: 'vaso', process: 'estres', title: 'Vaso de estrés', sub: 'Lo que llevo encima', icon: 'cup-soda' }
+];
+
 // Etiquetas compartidas por la herramienta FEAR → DARE y el resumen, para que
 // ambas nombren igual la misma barrera.
 export const FEAR_LABELS = {

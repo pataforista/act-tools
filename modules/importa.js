@@ -4,32 +4,15 @@
 
 import { state, saveState } from '../core/state.js';
 import { FEAR_LABELS, DARE_LABELS } from '../data/config.js';
-import { renderModuleHeader, processOf, attachHeaderEvents, renderToolTabs, attachToolTabs } from '../ui/utils.js';
+import { renderToolModule } from '../ui/shell.js';
 import { escapeHTML as esc } from '../core/security.js';
 
-export function renderImportaModule(container, module, { renderHome, initialTool } = {}) {
-    const tools = [
-        { id: 'diana', title: 'Diana', icon: 'target', process: 'importa', render: renderDianaTool },
-        { id: 'paso', title: 'Paso mínimo', icon: 'footprints', process: 'accion', render: renderPasoTool },
-        { id: 'dare', title: 'Lo que me frena', icon: 'git-compare', process: 'accion', render: renderDARETool }
-    ];
-
-    let activeToolId = tools.some(t => t.id === initialTool) ? initialTool : 'diana';
-
-    const render = () => {
-        container.innerHTML = `
-            <div class="module-view animate-slide-up">
-                ${renderModuleHeader(processOf(tools, activeToolId, module))}
-                ${renderToolTabs(tools, activeToolId)}
-                <div id="tool-container"></div>
-            </div>
-        `;
-        attachHeaderEvents(renderHome);
-        attachToolTabs(container, (id) => { activeToolId = id; render(); });
-        tools.find(t => t.id === activeToolId).render(document.getElementById('tool-container'));
-        if (window.lucide) lucide.createIcons();
-    };
-    render();
+export function renderImportaModule(container, tool) {
+    renderToolModule(container, 'importa', {
+        diana: renderDianaTool,
+        paso: renderPasoTool,
+        dare: renderDARETool
+    }, tool);
 }
 
 // Marks are stored in units of a 320-unit board, whatever its size on screen.
