@@ -5,7 +5,7 @@
 import { state, saveState } from '../core/state.js';
 import { MATRIX_QUADRANTS, MATRIX_ORDER } from '../data/config.js';
 import {
-    renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs, focusInput, showToast
+    renderModuleHeader, attachHeaderEvents, renderToolTabs, attachToolTabs, focusInput, showToast
 } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
@@ -37,21 +37,9 @@ function renderMatrixTool(container) {
     let moving = null; // { qid, idx } — the item waiting for a new quadrant
     const matrix = state.persistence.matrix;
 
-    const guide = renderGuideBadge({
-        trigger: 'Decisiones difíciles o conductas repetidas cuya función no está clara.',
-        intro: 'Vamos a repartir lo que te pasa en cuatro cuadros. Abajo va lo que solo tú notas: a la derecha, quién y qué te importa; a la izquierda, lo difícil que aparece. Arriba va lo que haces y otros podrían ver: a la izquierda, para alejarte de lo difícil; a la derecha, para acercarte a lo que te importa.',
-        questions: [
-            '¿Quién o qué te importa en esta situación?',
-            '¿Qué aparece dentro que se pone en medio?',
-            '¿Qué se te vería hacer para alejarte de eso? ¿Y para acercarte a quien o a lo que importa?'
-        ],
-        abort: 'La Matriz se vuelve una lista de conductas buenas y malas. La misma conducta puede servir un día para alejarse del malestar y otro para acercarse a lo que importa: preguntar para qué sirvió esa vez.'
-    });
-
     const internalRender = () => {
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">${moving
                 ? `¿Dónde va «${esc(matrix[moving.qid][moving.idx])}»? Toca un cuadro.`
                 : 'Escribe algo que piensas, sientes o haces, y toca el cuadro donde va.'}</p>
@@ -87,7 +75,7 @@ function renderMatrixTool(container) {
                 </div>
             </div>
         `;
-        attachGuideBadgeEvents(container);
+        window.lucide?.createIcons();
 
         const input = document.getElementById('matrix-item-input');
         input?.addEventListener('input', () => { draft = input.value; });
@@ -160,21 +148,9 @@ function renderEvitacionTool(container) {
         { label: 'Sustancias u otras', hint: 'Para no sentir, uso ' }
     ];
 
-    const guide = renderGuideBadge({
-        trigger: 'El paciente describe estrategias repetidas para no sentir. Útil para que mire, desde su propia experiencia, qué ha dado el control del malestar a largo plazo.',
-        intro: 'No vamos a juzgar lo que haces para aliviarte. Vamos a mirar qué te da pronto y qué te ha costado con el tiempo.',
-        questions: [
-            '¿Qué te da en el momento?',
-            '¿Qué te ha costado en tiempo, energía o cercanía con lo que importa?',
-            'Después de todo lo que has intentado, ¿qué te dice tu experiencia?'
-        ],
-        abort: 'El paciente entra en autocrítica («qué mal lo hago»). Es comprensible haberlo intentado: volver a mirar costo y beneficio, sin culpa.'
-    });
-
     const internalRender = (focusId) => {
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">Lo que haces para no sentirte mal: qué te da en el momento y qué te cuesta después.</p>
 
                 <section class="panel form-panel">
@@ -211,7 +187,6 @@ function renderEvitacionTool(container) {
                 ${list.length ? '<p class="tool-intro">Mirando los dos lados, ¿qué notas?</p>' : ''}
             </div>
         `;
-        attachGuideBadgeEvents(container);
         if (focusId) {
             const el = document.getElementById(focusId);
             el.focus({ preventScroll: true });

@@ -11,7 +11,7 @@
  */
 
 import { state, saveState } from '../core/state.js';
-import { renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, showToast, dismissToast, confirmDialog } from '../ui/utils.js';
+import { renderModuleHeader, attachHeaderEvents, showToast, dismissToast, confirmDialog } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 const CAPACITY = { small: 1.3, medium: 1.0, large: 0.75 };
@@ -108,29 +108,16 @@ export function renderEstresModule(container, config, { renderHome }) {
     let responseDraft = '';
     let loadDraft = '';
 
-    const guide = renderGuideBadge({
-        trigger: 'El paciente describe acumulación de estrés o intenta «vaciar» su malestar. Útil para separar la carga (lo que está) de la respuesta (lo que hace con ella).',
-        intro: 'Este vaso es el espacio que tienes hoy, y el agua es lo que llevas encima. No vamos a vaciarlo a la fuerza. Vamos a ponerle nombre a lo que llevas y a mirar qué haces con ello: si te acerca o te aleja de lo que te importa.',
-        questions: [
-            '¿Qué estás llevando ahora mismo?',
-            'Cuando aparece la presión, ¿qué haces? ¿Te acerca o te aleja?',
-            'Con el vaso así, ¿qué movimiento pequeño es posible?'
-        ],
-        abort: 'El paciente busca cómo bajar el nivel, o elige «amplio» para que el vaso se vea menos lleno. Nombrar la agenda de control y volver a la disposición. Si la carga se puede resolver (una deuda, un conflicto), eso también es acción: hablarlo.'
-    });
-
     container.innerHTML = `
         <div class="module-view animate-slide-up">
             ${renderModuleHeader(config)}
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">El agua es lo que llevas encima. El vaso es el espacio que tienes para llevarlo.</p>
                 <div id="estres-body"></div>
             </div>
         </div>
     `;
     attachHeaderEvents(renderHome);
-    attachGuideBadgeEvents(container);
     const body = container.querySelector('#estres-body');
 
     const statusText = () => {

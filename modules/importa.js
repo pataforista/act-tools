@@ -4,7 +4,7 @@
 
 import { state, saveState } from '../core/state.js';
 import { FEAR_LABELS, DARE_LABELS } from '../data/config.js';
-import { renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs } from '../ui/utils.js';
+import { renderModuleHeader, processOf, attachHeaderEvents, renderToolTabs, attachToolTabs } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 export function renderImportaModule(container, module, { renderHome, initialTool } = {}) {
@@ -49,17 +49,6 @@ function renderDianaTool(container) {
     let selected = 0;
     const areas = state.persistence.diana;
 
-    const guide = renderGuideBadge({
-        trigger: 'Estancamiento o sensación de ir en automático. Útil para mirar la distancia entre lo que importa y lo que se ha hecho en las últimas semanas.',
-        intro: 'Es como un tablero de dardos. El centro es vivir esta parte de tu vida como quieres vivirla. Pon la marca según lo que has hecho en las últimas dos semanas. No es una calificación: muestra hacia dónde podrías moverte.',
-        questions: [
-            'Antes de marcar: en esta área, ¿qué tipo de persona quieres ser?',
-            '¿Qué hiciste hace poco que te llevó a poner la marca ahí?',
-            '¿Qué suele aparecer cuando quieres acercarte al centro?'
-        ],
-        abort: 'La marca se lee como una calificación o aparece autocrítica. No mide a la persona: muestra una dirección.'
-    });
-
     const setMark = (x, y) => {
         const dist = Math.hypot(x, y);
         const k = dist > DIANA_EDGE ? DIANA_EDGE / dist : 1;
@@ -70,7 +59,6 @@ function renderDianaTool(container) {
 
     container.innerHTML = `
         <div class="tool-content">
-            ${guide}
             <p class="tool-intro">Elige un área y toca el tablero: ¿qué tan cerca está lo que has hecho estas dos semanas de lo que te importa?</p>
 
             <div class="area-selector" role="group" aria-label="Área de vida">
@@ -113,7 +101,6 @@ function renderDianaTool(container) {
         ['btn-diana-in', 'btn-diana-out', 'btn-diana-reset'].forEach(id => { document.getElementById(id).disabled = !area.marked; });
     }
 
-    attachGuideBadgeEvents(container);
     update();
 
     board.addEventListener('click', (e) => {
@@ -156,20 +143,8 @@ function renderPasoTool(container) {
     const paso = state.persistence.paso;
     const areas = state.persistence.diana;
 
-    const guide = renderGuideBadge({
-        trigger: 'El paciente identifica un valor pero no lo traduce en conducta, o plantea metas grandes o abstractas.',
-        intro: 'No buscamos una gran meta. Buscamos algo pequeño que puedas hacer y que te acerque a lo que te importa, aunque te dé nervios o pereza.',
-        questions: [
-            '¿Es algo que vas a hacer, y no algo que vas a dejar de sentir o de hacer?',
-            '¿Depende de ti, aunque los demás no cambien?',
-            '¿Qué puede aparecer al darlo? ¿Lo darías aun así?'
-        ],
-        abort: 'El paso se vuelve una exigencia de rendimiento o se usa para calmar la culpa. Volver a la dirección, no al logro.'
-    });
-
     container.innerHTML = `
         <div class="tool-content">
-            ${guide}
             <p class="tool-intro">Algo pequeño que te acerque a lo que te importa.</p>
             <section class="panel form-panel">
                 <div class="property-group">
@@ -196,7 +171,6 @@ function renderPasoTool(container) {
         </div>
     `;
 
-    attachGuideBadgeEvents(container);
     const update = () => container.querySelectorAll('[data-field]').forEach(b => {
         const on = paso[b.dataset.field] === b.dataset.value;
         b.classList.toggle('active', on);
@@ -228,17 +202,6 @@ function renderDARETool(container) {
         { fearKey: 'R', fearQ: '¿De qué o de quién te está alejando esto?', dareKey: 'E', dareQ: '¿Cómo quieres actuar, según lo que te importa?' }
     ];
 
-    const guide = renderGuideBadge({
-        trigger: '(FEAR → DARE) El paciente está trabado frente a una acción valiosa y aparecen barreras: fusión, metas excesivas, evitación o desconexión de los valores.',
-        intro: 'Cuando queremos hacer algo importante, suele aparecer algo que nos frena. Vamos a elegir lo que más te frena hoy y a ponerlo en palabras. Luego miramos hacia dónde quieres ir, aunque eso siga ahí.',
-        questions: [
-            '¿Qué es lo que más te frena ahora mismo?',
-            'Si miras hacia donde quieres ir, ¿qué aparece?',
-            '¿Puede eso quedarse mientras tú avanzas?'
-        ],
-        abort: 'El giro se vuelve un «debería» o autoexigencia. Volver a que es una dirección elegida, no una obligación.'
-    });
-
     const revealed = pivots.map(p => !!(dare[p.dareKey] || '').trim());
     let current = 0;
 
@@ -247,7 +210,6 @@ function renderDARETool(container) {
         const has = (o, k) => (o[k] || '').trim();
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">¿Qué te frena para hacer algo que te importa? Elige lo que más pese hoy.</p>
 
                 <div class="btn-quad" role="group" aria-label="Lo que me frena">
@@ -273,7 +235,6 @@ function renderDARETool(container) {
                 ` : '<button type="button" class="btn-primary btn-block" id="btn-pivot-turn">¿Y hacia dónde quiero ir?</button>'}
             </div>
         `;
-        attachGuideBadgeEvents(container);
         if (focusSel) container.querySelector(focusSel)?.focus({ preventScroll: true });
 
         document.getElementById('pivot-fear').addEventListener('input', (e) => { fear[p.fearKey] = e.target.value; saveState(); });

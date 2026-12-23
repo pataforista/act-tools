@@ -5,7 +5,7 @@
 import { state, saveState } from '../core/state.js';
 import { radioAudio } from '../core/audio.js';
 import {
-    renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs,
+    renderModuleHeader, processOf, attachHeaderEvents, renderToolTabs, attachToolTabs,
     renderGrounding, attachGrounding, focusInput, findRoom, prefersReducedMotion, showToast
 } from '../ui/utils.js';
 import { createStream } from '../core/arroyo.js';
@@ -84,17 +84,6 @@ function renderVisualizadorPensamientosTool(container) {
     let styleOpen = false;
     let justAdded = false;
 
-    const guide = renderGuideBadge({
-        trigger: 'Rumiación activa o fusión con una narrativa («soy un fracaso», «nada mejora»). El paciente habla desde sus pensamientos, no sobre ellos.',
-        intro: 'A veces un pensamiento se pega tanto que parece la realidad. Vamos a escribirlo y a ponerlo aquí enfrente, como quien mira un objeto. Puedes moverlo y cambiarle la forma. No es para que se vaya: es para verlo desde otro lugar.',
-        questions: [
-            '¿Qué notas al verlo escrito ahí afuera?',
-            '¿Es algo que eres, o algo que tu mente dice?',
-            '¿Puedes observarlo sin que te lleve a hacer algo?'
-        ],
-        abort: 'El paciente usa la herramienta para «sacarse» pensamientos, o se fija en si el malestar baja. Detener y hablar directamente.'
-    });
-
     const thoughts = () => state.persistence.thoughts;
     const tiltOf = (t) => (t.rotateX ? `perspective(500px) rotateX(${t.rotateX}deg) rotateY(${t.rotateY || 0}deg)` : 'none');
 
@@ -135,7 +124,6 @@ function renderVisualizadorPensamientosTool(container) {
 
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">Escribe un pensamiento y míralo ahí enfrente. No es para que se vaya.</p>
 
                 <div class="input-row">
@@ -201,7 +189,6 @@ function renderVisualizadorPensamientosTool(container) {
         `;
         justAdded = false;
 
-        attachGuideBadgeEvents(container);
         attachGrounding('visualizador');
 
         const board = document.getElementById('thoughts-list');
@@ -351,20 +338,8 @@ function renderVisualizadorPensamientosTool(container) {
 function renderHojasAguaTool(container) {
     // Reduced motion: no crossing, but every thought stays in view.
     const still = prefersReducedMotion();
-    const guide = renderGuideBadge({
-        trigger: 'El paciente se queda atrapado en un pensamiento repetitivo o discute con él. Útil cuando hay fusión activa y el paciente «cree» el pensamiento.',
-        intro: 'Imagina que estás a la orilla de un arroyo. Cada pensamiento que aparezca lo pones en una hoja y lo ves pasar. No es para que se vaya: las hojas vuelven. Tú solo miras desde la orilla.',
-        questions: [
-            '¿Qué notas al ver pasar el pensamiento en lugar de agarrarlo?',
-            '¿Volvió la hoja? ¿Qué hiciste cuando volvió?',
-            'Las hojas pasan y tú sigues en la orilla. ¿Cómo es mirar desde ahí?'
-        ],
-        abort: 'El paciente agrega pensamientos esperando que desaparezcan. Es control encubierto: pausar y explorarlo hablando.'
-    });
-
     container.innerHTML = `
         <div class="tool-content">
-            ${guide}
             <section class="panel">
                 <p class="tool-intro">Pon un pensamiento en una hoja y míralo pasar.</p>
                 <div class="stream-scene" role="group" aria-label="Arroyo con hojas">
@@ -388,7 +363,6 @@ function renderHojasAguaTool(container) {
         </div>
     `;
 
-    attachGuideBadgeEvents(container);
     attachGrounding('hojas');
 
     const input = document.getElementById('leaf-input');
@@ -475,17 +449,6 @@ function renderRadioDoomGloomTool(container) {
         }
     ];
 
-    const guide = renderGuideBadge({
-        trigger: 'Pensamientos catastrofistas o crítica interna muy intensa. El paciente habla sobre sí mismo con juicios absolutos ("soy un fracaso", "todo va a salir mal").',
-        intro: 'La mente es como una radio que habla todo el día, y a veces pone un programa muy duro contigo. Vamos a escribir qué dice ahora y a escucharlo como una voz que transmite, no como una orden. ¿Cómo se llamaría esa emisora?',
-        questions: [
-            '¿Puedes escuchar la voz sin creerle del todo?',
-            '¿Qué notas si lo dices como «mi mente dice que…»?',
-            '¿Cuánta atención le estás dando a esa emisora ahora mismo?'
-        ],
-        abort: 'El paciente se ríe de sus pensamientos de forma defensiva, intenta silenciar la emisora o usa la herramienta para evitar sentirlos. Detener y explorar qué está evitando.'
-    });
-
     const attentionNote = () => (volume < 40
         ? 'La radio sigue encendida, con más ruido. Pelear para callarla también es ponerle atención.'
         : 'Puede sonar fuerte o de fondo. Dice lo mismo.');
@@ -513,7 +476,6 @@ function renderRadioDoomGloomTool(container) {
 
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">La mente a veces suena como una radio. No hace falta apagarla ni obedecerla.</p>
 
                 <div class="radio-interface scene" style="--station: ${currentStation.color};">
@@ -596,7 +558,7 @@ function renderRadioDoomGloomTool(container) {
             </div>
         `;
 
-        attachGuideBadgeEvents(container);
+        window.lucide?.createIcons();
         attachGrounding('radio');
         document.getElementById('radio-editor').addEventListener('toggle', (e) => { editorOpen = e.target.open; });
 
@@ -739,17 +701,6 @@ function renderInterruptorLuchaTool(container) {
     // or counted, and nothing suggests that letting go makes the feeling smaller.
     let stance = null; // null | 'lucha' | 'disposicion'
 
-    const guide = renderGuideBadge({
-        trigger: 'El paciente describe resistencia activa a sentir, tensión corporal, o dice que «no quiere sentir esto». Útil para hacer visible la lucha que ya está ocurriendo.',
-        intro: 'Imagina que jalas una cuerda contra un monstruo, y el monstruo es lo que sientes. Jalar cansa. Si sueltas la cuerda, el monstruo sigue ahí, pero tus manos quedan libres. Con lo que sientes ahora, ¿estás jalando o la soltaste?',
-        questions: [
-            '¿Dónde notas la pelea en el cuerpo?',
-            'Al dejarla estar, ¿la emoción se fue, o sigue ahí?',
-            '¿Qué podrías hacer con la energía que se va en pelear?'
-        ],
-        abort: 'El paciente cambia el interruptor una y otra vez buscando alivio, o se frustra porque la emoción sigue. La herramienta se volvió otro intento de control. Pausar.'
-    });
-
     const copy = {
         lucha: { title: 'Lucha encendida', text: 'La emoción está, y además está el esfuerzo de pelear con ella.', note: '¿En qué notas que estás peleando?' },
         disposicion: { title: 'Lucha apagada', text: 'La emoción sigue aquí. Por un momento no peleas con ella.', note: '¿Qué notas ahora en el cuerpo?' }
@@ -757,7 +708,6 @@ function renderInterruptorLuchaTool(container) {
 
     container.innerHTML = `
         <div class="tool-content">
-            ${guide}
             <section class="panel lucha" id="lucha-panel">
                 <p class="tool-intro" id="lucha-question">Piensa en algo difícil que sientes ahora. ¿Qué haces con eso?</p>
                 <div class="btn-pair" role="group" aria-labelledby="lucha-question">
@@ -788,7 +738,6 @@ function renderInterruptorLuchaTool(container) {
         </div>
     `;
 
-    attachGuideBadgeEvents(container);
     attachGrounding('lucha');
 
     const panel = document.getElementById('lucha-panel');

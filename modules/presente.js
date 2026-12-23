@@ -4,7 +4,7 @@
 
 import { state, saveState } from '../core/state.js';
 import {
-    renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs,
+    renderModuleHeader, processOf, attachHeaderEvents, renderToolTabs, attachToolTabs,
     renderGrounding, attachGrounding, focusInput, findRoom, prefersReducedMotion, showToast
 } from '../ui/utils.js';
 import { skyScenery } from '../ui/arte.js';
@@ -88,17 +88,6 @@ function renderSTOPTool(container) {
         }
     ];
 
-    const guide = renderGuideBadge({
-        trigger: 'Activación alta o reacción en automático: el paciente responde antes de notar qué está pasando.',
-        intro: 'Vamos a hacer una pausa corta, en cuatro pasos: detenerte, respirar, observar y seguir. No es para calmarte: es para ver qué hay aquí antes de hacer lo siguiente.',
-        questions: [
-            '¿Qué estaba pasando justo antes de detenernos?',
-            '¿Qué notas en el cuerpo? ¿Y en la mente?',
-            'Con todo eso aquí, ¿qué eliges hacer ahora?'
-        ],
-        abort: 'El paciente comprueba si «ya se calmó» o usa la pausa para no sentir. Nombrarlo y volver a lo que está notando.'
-    });
-
     let current = 0;
     const notes = { body: '', mind: '', proceed: '' };
 
@@ -107,7 +96,6 @@ function renderSTOPTool(container) {
         const s = steps[current];
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">Una pausa corta para ver qué hay antes de seguir.</p>
                 <div class="step-dots" aria-hidden="true">
                     ${steps.map((_, i) => `<span class="${i <= current ? 'on' : ''}"></span>`).join('')}
@@ -128,7 +116,6 @@ function renderSTOPTool(container) {
                 </section>
             </div>
         `;
-        attachGuideBadgeEvents(container);
         if (moveFocus) container.querySelector('.step-card h3')?.focus({ preventScroll: true });
 
         container.querySelectorAll('[data-note]').forEach(el => {
@@ -162,17 +149,6 @@ export function render5SentidosTool(container) {
         { count: 2, item: 'olores que puedes notar', icon: 'wind' },
         { count: 1, item: 'sabor o sensación en la boca', icon: 'smile' }
     ];
-    const guide = renderGuideBadge({
-        trigger: 'El paciente está absorto en la rumiación, la abstracción o una desconexión leve, y pierde contacto con la sala.',
-        intro: 'Vamos a notar lo que hay alrededor: cosas que ves, tocas, oyes, hueles y saboreas. No es para tapar lo que sientes, sino para que las dos cosas quepan aquí. Dímelas en voz alta.',
-        questions: [
-            '¿Qué hay aquí, además de lo que estabas pensando?',
-            '¿Sigue ahí lo que sentías mientras notas esto otro?',
-            '¿Qué podemos hacer ahora, desde aquí?'
-        ],
-        abort: 'El paciente lo usa para distraerse de lo que siente, o la desconexión aumenta. Dejar el ejercicio y volver al contacto directo con el clínico.'
-    });
-
     const q = (sel) => container.querySelector(sel);
     const answers = senses.map(() => []);
     let current = 0;
@@ -182,7 +158,6 @@ export function render5SentidosTool(container) {
         const s = senses[current];
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">Lo que hay alrededor, además de lo que ya sientes.</p>
                 <div class="step-dots" aria-hidden="true">
                     ${senses.map((_, i) => `<span class="${i <= current ? 'on' : ''}"></span>`).join('')}
@@ -213,7 +188,7 @@ export function render5SentidosTool(container) {
                 </section>
             </div>
         `;
-        attachGuideBadgeEvents(container);
+        window.lucide?.createIcons();
         if (moveFocus) q('.step-card h3')?.focus({ preventScroll: true });
 
         const input = q('[data-act="input"]');
@@ -246,23 +221,11 @@ function renderCieloYClimaTool(container) {
     const hour = new Date().getHours();
     const isNight = hour < 6 || hour >= 19;
 
-    const guide = renderGuideBadge({
-        trigger: 'Confusión identitaria o fusión con estados emocionales intensos ("soy mi ansiedad", "soy así"). Útil para trabajar Yo Observador.',
-        intro: 'Imagina que eres el cielo. Lo que piensas y sientes es el clima: a veces hay sol, a veces tormenta. El clima cambia y el cielo sigue ahí, con lugar para todo. Vamos a poner en el cielo lo que hay hoy.',
-        questions: [
-            'Tú estás notando estas nubes. ¿Cómo es mirarlas desde el cielo?',
-            '¿El cielo cambió, o solo cambió el clima?',
-            '¿Hay espacio para la tormenta sin que tú seas la tormenta?'
-        ],
-        abort: 'El paciente usa la metáfora para disociarse o evitar sentir. Si nota que "se va" en lugar de observar, detener y volver a anclar en sensaciones del cuerpo.'
-    });
-
     const internalRender = () => {
         const typed = container.querySelector('#weather-input')?.value || ''; // half-written text survives
         window.anime?.remove?.(container.querySelectorAll('.cloud-item'));
         container.innerHTML = `
             <div class="tool-content">
-                ${guide}
                 <p class="tool-intro">Imagina que eres el cielo. Lo que piensas y sientes es el clima.</p>
 
                 <div class="input-row">
@@ -290,7 +253,6 @@ function renderCieloYClimaTool(container) {
             </div>
         `;
 
-        attachGuideBadgeEvents(container);
         attachGrounding('cielo');
 
         if (!prefersReducedMotion()) {

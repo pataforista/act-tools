@@ -29,7 +29,7 @@ Copy mínimo funcional.
 El paciente ve la pantalla. Corrección de redacción (`01` §3): no cambia propósito, mecánica ni registro.
 
 - Lo que lee el paciente va en palabras de todos los días. El término ACT queda en pequeño, para el clínico.
-- Cada herramienta dice en una frase qué mirar y qué hacer. La explicación la da el clínico (`00` §6.2): «Guía para el terapeuta → Cómo explicarlo» trae un guion breve para decir en voz alta.
+- Cada herramienta dice en una frase qué mirar y qué hacer. La explicación la da el clínico (`00` §6.2), que conoce ACT: no hay guía en pantalla. Referencia: `24_guia_clinica_herramientas.md`.
 - Una metáfora por herramienta, y las palabras de la pantalla son las de esa metáfora (agua y vaso, cuerda y monstruo, cielo y clima).
 - Sin promesa de alivio, sin infantilizar y sin género («dispuesto/a»).
 

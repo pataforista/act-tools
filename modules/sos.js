@@ -7,7 +7,7 @@
  */
 
 import { render5SentidosTool } from './presente.js';
-import { renderToolTabs, attachToolTabs, renderGuideBadge, attachGuideBadgeEvents, prefersReducedMotion } from '../ui/utils.js';
+import { renderToolTabs, attachToolTabs, prefersReducedMotion } from '../ui/utils.js';
 
 const PHASES = ['Inhala', 'Sostén', 'Exhala', 'Sostén'];
 const PATTERNS = {
@@ -53,16 +53,6 @@ export function renderSOSModule(container, { navigateToHome }) {
         let pattern = 'relax';
         target.innerHTML = `
             <div class="tool-content">
-                ${renderGuideBadge({
-                    trigger: 'Activación muy alta que impide seguir la conversación.',
-                    intro: 'Lo que sientes puede quedarse. Mientras está aquí, vamos a poner la atención en el aire: cuando el círculo crece, inhalas; cuando se hace pequeño, exhalas. Si te incomoda, lo soltamos.',
-                    questions: [
-                        '¿Qué emoción está aquí mientras respiras?',
-                        '¿Dónde notas el aire?',
-                        '¿Qué más hay en la sala, además de esto?'
-                    ],
-                    abort: 'Mareo, hormigueo o más angustia al seguir el ritmo; o el paciente respira para que la emoción se vaya. Soltar el conteo y pasar a 5-4-3-2-1 o a la conversación.'
-                })}
                 <p class="tool-intro">Sigue el círculo con tu respiración. Lo que sientes puede seguir aquí.</p>
                 <div class="breath-stage">
                     <div class="breath-guide" id="sos-breathing-circle"></div>
@@ -75,7 +65,6 @@ export function renderSOSModule(container, { navigateToHome }) {
                 <p class="hint hint--center">Si te mareas, suelta el ritmo y respira como te salga.</p>
             </div>
         `;
-        attachGuideBadgeEvents(target);
         const circle = target.querySelector('#sos-breathing-circle');
         const phaseText = target.querySelector('#phase-text');
         const still = prefersReducedMotion();
