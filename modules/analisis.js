@@ -132,6 +132,7 @@ function renderMatrixTool(container) {
                     actionLabel: 'Deshacer',
                     onAction: () => {
                         matrix[qid].splice(idx, 0, removed);
+                        moving = null; // its index no longer points at the same item
                         saveState();
                         if (container.isConnected) internalRender();
                     }

@@ -62,6 +62,9 @@
     <script src="app.js" type="module"></script>
     <script>
         if ('serviceWorker' in navigator) {
+            // Only the tab where someone pressed "Actualizar" reloads: neither the
+            // first visit nor another tab should lose the screen it is on.
+            let updateRequested = false;
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('service-worker.js')
                     .then(reg => {
@@ -75,6 +78,9 @@
                                 <button class="btn-ghost btn-icon" id="btn-sw-dismiss" aria-label="Cerrar aviso">✕</button>
                             `;
                             banner.querySelector('#btn-sw-reload')?.addEventListener('click', () => {
+                                // Already activated from another tab: no controllerchange will come.
+                                if (worker.state === 'activated') { window.location.reload(); return; }
+                                updateRequested = true;
                                 worker.postMessage({ type: 'SKIP_WAITING' });
                             });
                             banner.querySelector('#btn-sw-dismiss')?.addEventListener('click', () => {
@@ -99,12 +105,9 @@
                     })
                     .catch(err => console.log('SW failed', err));
 
-                // On the very first visit there is no previous controller: the worker
-                // taking over must not reload the page under a session in progress.
-                let refreshing = !navigator.serviceWorker.controller;
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (!refreshing) {
-                        refreshing = true;
+                    if (updateRequested) {
+                        updateRequested = false;
                         window.location.reload();
                     }
                 });

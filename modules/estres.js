@@ -11,7 +11,7 @@
  */
 
 import { state, saveState } from '../core/state.js';
-import { renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, showToast } from '../ui/utils.js';
+import { renderModuleHeader, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, showToast, dismissToast, confirmDialog } from '../ui/utils.js';
 import { escapeHTML as esc } from '../core/security.js';
 
 const CAPACITY = { small: 1.3, medium: 1.0, large: 0.75 };
@@ -206,7 +206,7 @@ export function renderEstresModule(container, config, { renderHome }) {
     const respuestasTab = (toward, away) => {
         const group = (title, arr, dir) => `
             <div class="response-group response-group--${dir}">
-                <h5>${title}</h5>
+                <h3>${title}</h3>
                 ${arr.length ? `<ul class="row-list">${arr.map(r => `
                     <li class="row-item"><span>${esc(r.text)}</span>
                         <button type="button" class="item-remove-btn" data-remove-resp="${est.responses.indexOf(r)}" aria-label="Quitar ${esc(r.text)}">×</button>
@@ -286,8 +286,10 @@ export function renderEstresModule(container, config, { renderHome }) {
             renderInner('#estres-resp-input');
         });
 
-        on('#btn-estres-reset', () => {
-            if (!confirm('¿Reiniciar el ejercicio? Se borran la carga y las respuestas.')) return;
+        on('#btn-estres-reset', async () => {
+            const ok = await confirmDialog({ title: '¿Reiniciar el ejercicio?', text: 'Se borran la carga y las respuestas del vaso.', accept: 'Reiniciar' });
+            if (!ok) return;
+            dismissToast();
             est.load.length = 0;
             est.responses.length = 0;
             responseDraft = loadDraft = '';

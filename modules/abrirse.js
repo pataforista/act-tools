@@ -6,7 +6,7 @@ import { state, saveState } from '../core/state.js';
 import { radioAudio } from '../core/audio.js';
 import {
     renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs,
-    renderGrounding, attachGrounding, focusInput, prefersReducedMotion, showToast
+    renderGrounding, attachGrounding, focusInput, findRoom, prefersReducedMotion, showToast
 } from '../ui/utils.js';
 import { createStream } from '../core/arroyo.js';
 import { tugScene } from '../ui/arte.js';
@@ -129,6 +129,7 @@ function renderVisualizadorPensamientosTool(container) {
 
     const internalRender = () => {
         window.anime?.remove?.(container.querySelectorAll('.thought-item'));
+        const typed = container.querySelector('#thought-input')?.value || ''; // a half-written thought survives
         const list = thoughts();
         const sel = selectedThoughtIndex !== null ? list[selectedThoughtIndex] : null;
 
@@ -139,7 +140,7 @@ function renderVisualizadorPensamientosTool(container) {
 
                 <div class="input-row">
                     <label for="thought-input" class="sr-only">Pensamiento</label>
-                    <input type="text" id="thought-input" class="input-field" placeholder="Escribe un pensamiento" autocomplete="off">
+                    <input type="text" id="thought-input" class="input-field" placeholder="Escribe un pensamiento" value="${esc(typed)}" autocomplete="off">
                     <button type="button" id="btn-add-thought" class="btn-primary">Poner</button>
                 </div>
 
@@ -162,7 +163,7 @@ function renderVisualizadorPensamientosTool(container) {
                 ${sel ? `
                 <section id="property-panel" class="panel" aria-label="Pensamiento seleccionado">
                     <div class="panel-head">
-                        <h4 class="panel-title">Este pensamiento</h4>
+                        <h3 class="panel-title">Este pensamiento</h3>
                         <button type="button" class="btn-ghost btn-small" id="btn-deselect">Listo</button>
                     </div>
                     <div class="property-group">
@@ -272,14 +273,16 @@ function renderVisualizadorPensamientosTool(container) {
                 size: selectedSize,
                 fontFamily: selectedFont,
                 blur: 0,
-                opacity: 1,
-                x: 4 + Math.random() * 45,
-                y: 6 + Math.random() * 66
+                opacity: 1
             });
-            saveState();
+            input.value = '';
             selectedThoughtIndex = null;
             justAdded = true;
             internalRender();
+            const items = [...container.querySelectorAll('.thought-item')];
+            const added = items.pop();
+            Object.assign(thoughts().at(-1), findRoom(added.parentElement, added, items, { x: [3, 60], y: [4, 80] }));
+            saveState();
             focusInput(document.getElementById('thought-input'));
         };
         document.getElementById('btn-add-thought').addEventListener('click', addThought);
@@ -295,6 +298,7 @@ function renderVisualizadorPensamientosTool(container) {
                 actionLabel: 'Deshacer',
                 onAction: () => {
                     thoughts().splice(idx, 0, removed);
+                    selectedThoughtIndex = null; // its index no longer points at the same thought
                     saveState();
                     if (container.isConnected) internalRender();
                 }
@@ -536,7 +540,7 @@ function renderRadioDoomGloomTool(container) {
                 </div>
 
                 <section class="panel">
-                    <h4 class="panel-title">Defusión lingüística</h4>
+                    <h3 class="panel-title">Defusión lingüística</h3>
                     <p class="hint">Elige una técnica y edita el resultado como quieras.</p>
                     <div class="defusion-list" id="defusion-buttons">
                         ${defusionTechniques.map((d, i) => `
@@ -762,7 +766,7 @@ function renderInterruptorLuchaTool(container) {
                 </div>
                 <div id="lucha-body" hidden>
                     ${tugScene()}
-                    <h4 id="lucha-title" aria-live="polite"></h4>
+                    <h3 id="lucha-title" aria-live="polite"></h3>
                     <p class="hint" id="lucha-text"></p>
                     <div class="lucha-bar">
                         <span>La emoción</span>
@@ -791,7 +795,7 @@ function renderInterruptorLuchaTool(container) {
     container.querySelectorAll('[data-stance]').forEach(btn => {
         btn.addEventListener('click', () => {
             stance = btn.dataset.stance;
-            container.querySelectorAll('[data-stance]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            container.querySelectorAll('button[data-stance]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
             document.getElementById('lucha-body').hidden = false;
             panel.dataset.stance = stance;
             document.getElementById('lucha-title').textContent = copy[stance].title;

@@ -44,6 +44,10 @@ const clampNum = (v, min, max, fallback) => {
     const n = Number(v);
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
+const str = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+// Solo los campos de la plantilla, siempre como texto: el resto de la app llama a .trim().
+const textFields = (v, def) => Object.fromEntries(Object.keys({ ...def, ...(isObj(v) ? v : {}) }).map(k => [k, str(v?.[k])]));
+const textList = (v) => (Array.isArray(v) ? v.map(str).filter(t => t.trim()) : []);
 const matchOr = (v, re, fallback) => (typeof v === 'string' && re.test(v) ? v : fallback);
 
 // Los .json importados vienen de fuera: estos valores acaban dentro de
@@ -81,6 +85,8 @@ function normalizeWeather(w, i) {
 
 function normalizeRadio(r) {
     const out = { ...r };
+    ['broadcast', 'defusedText'].forEach(k => { if (k in out) out[k] = str(out[k]); });
+    if ('snippets' in out) out.snippets = textList(out.snippets).slice(0, 8);
     if ('customColor' in out) out.customColor = matchOr(out.customColor, /^#[0-9a-f]{6}$/i, '#fbbf24');
     if ('customFontSize' in out) out.customFontSize = clampNum(out.customFontSize, 12, 32, 16);
     return out;
@@ -92,19 +98,20 @@ export function normalizeSession(session) {
 
     const safeMatrix = (typeof session.matrix === 'object' && session.matrix !== null && !Array.isArray(session.matrix))
         ? {
-            top_left: Array.isArray(session.matrix.top_left) ? session.matrix.top_left : [],
-            top_right: Array.isArray(session.matrix.top_right) ? session.matrix.top_right : [],
-            bottom_left: Array.isArray(session.matrix.bottom_left) ? session.matrix.bottom_left : [],
-            bottom_right: Array.isArray(session.matrix.bottom_right) ? session.matrix.bottom_right : []
+            top_left: textList(session.matrix.top_left),
+            top_right: textList(session.matrix.top_right),
+            bottom_left: textList(session.matrix.bottom_left),
+            bottom_right: textList(session.matrix.bottom_right)
         }
         : def.matrix;
 
-    const safeDiana = Array.isArray(session.diana) && session.diana.length > 0
-        ? session.diana.map(d => ({
+    const dianaAreas = Array.isArray(session.diana) ? session.diana.filter(isObj) : [];
+    const safeDiana = dianaAreas.length > 0
+        ? dianaAreas.map(d => ({
             id: String(d.id || ''),
             label: String(d.label || ''),
-            x: Number(d.x) || 0,
-            y: Number(d.y) || 0,
+            x: clampNum(d.x, -150, 150, 0),
+            y: clampNum(d.y, -150, 150, 0),
             // Antes "sin marcar" y "en el centro" eran ambos (0, 0). En sesiones
             // antiguas solo se puede dar por marcada un área fuera del centro.
             marked: typeof d.marked === 'boolean' ? d.marked : (Number(d.x) || 0) !== 0 || (Number(d.y) || 0) !== 0
@@ -114,7 +121,7 @@ export function normalizeSession(session) {
     const safeGrounding = { ...def.grounding };
     if (isObj(session.grounding)) {
         Object.entries(session.grounding).forEach(([k, v]) => {
-            if (isObj(v)) safeGrounding[k] = { ...def.grounding[k], ...v };
+            if (isObj(v)) safeGrounding[k] = { ...v, ...textFields({ contexto: v.contexto, aprendizaje: v.aprendizaje, accion: v.accion }) };
         });
         safeGrounding.radio = normalizeRadio(safeGrounding.radio);
     }
@@ -125,23 +132,30 @@ export function normalizeSession(session) {
             load: Array.isArray(session.estres.load)
                 ? session.estres.load.filter(isObj).map(l => ({ label: String(l.label ?? ''), pct: clampNum(l.pct, 0, 100, 15) }))
                 : [],
-            responses: Array.isArray(session.estres.responses) ? session.estres.responses : []
+            responses: Array.isArray(session.estres.responses)
+                ? session.estres.responses.filter(isObj).map(r => ({ text: str(r.text), dir: r.dir === 'toward' ? 'toward' : 'away' }))
+                : []
         }
         : def.estres;
 
     return {
         ...def,
         ...session,
-        date: session.date || def.date,
+        date: Number.isNaN(Date.parse(session.date)) ? def.date : session.date,
         thoughts: Array.isArray(session.thoughts) ? session.thoughts.map(normalizeThought).filter(Boolean) : [],
         weather: Array.isArray(session.weather) ? session.weather.map(normalizeWeather) : [],
         diana: safeDiana,
         matrix: safeMatrix,
         grounding: safeGrounding,
-        paso: (typeof session.paso === 'object' && session.paso !== null) ? { ...def.paso, ...session.paso } : def.paso,
-        fear: (typeof session.fear === 'object' && session.fear !== null) ? { ...def.fear, ...session.fear } : def.fear,
-        dare: (typeof session.dare === 'object' && session.dare !== null) ? { ...def.dare, ...session.dare } : def.dare,
-        evitacion: Array.isArray(session.evitacion) ? session.evitacion : [],
+        paso: textFields(session.paso, def.paso),
+        fear: textFields(session.fear, def.fear),
+        dare: textFields(session.dare, def.dare),
+        evitacion: Array.isArray(session.evitacion)
+            ? session.evitacion.filter(isObj).map(e => textFields(e, { tipo: '', alivio: '', costo: '' }))
+            : [],
+        // Formatos antiguos que el resumen todavía muestra.
+        ...(isObj(session.smart) ? { smart: textFields(session.smart) } : { smart: undefined }),
+        ...(isObj(session.dots) ? { dots: textFields(session.dots) } : { dots: undefined }),
         practicado: { ...def.practicado, ...(isObj(session.practicado) ? session.practicado : {}) },
         estres: safeEstres
     };
@@ -164,7 +178,7 @@ function loadBufferedSession() {
 function getStoredTheme() {
     try {
         if (typeof localStorage !== 'undefined') {
-            return localStorage.getItem('act_theme') || 'light';
+            return localStorage.getItem('act_theme') === 'dark' ? 'dark' : 'light';
         }
     } catch (e) {
         // Fallback for sandboxed or private mode
@@ -190,6 +204,12 @@ export function saveState() {
     } catch (e) {
         console.error('No se pudo autoguardar la sesión en curso', e);
     }
+}
+
+// ¿Hay algo que se perdería al reemplazar la sesión?
+export function hasSessionContent(session = state.persistence) {
+    const bare = (s) => JSON.stringify({ ...normalizeSession(s), date: '' });
+    return bare(session) !== bare(getDefaultSession());
 }
 
 // Limpia la pantalla y comienza una sesión nueva y vacía.

@@ -1,8 +1,8 @@
 /**
- * ACT In-Session - Resumen & History Module
+ * ACT In-Session - Resumen y Hoja del consultante
  */
 
-import { state, resetSession } from '../core/state.js';
+import { state } from '../core/state.js';
 import { exportSessionToFile } from '../core/sessionio.js';
 import { showToast } from '../ui/utils.js';
 import { FEAR_LABELS, DARE_LABELS, MATRIX_QUADRANTS } from '../data/config.js';
@@ -115,6 +115,16 @@ function renderGroundingSection(p) {
     `;
 }
 
+/** What was written on the Radio, for both the screen and the copied text. */
+function radioLines(p) {
+    const r = p.grounding?.radio || {};
+    return [
+        ...(filledText(r.broadcast) ? [['Lo que dice la voz', r.broadcast]] : []),
+        ...(filledText(r.defusedText) ? [['Cómo suena ahora', r.defusedText]] : []),
+        ...(Array.isArray(r.snippets) ? r.snippets : []).filter(filledText).map(s => ['Frase guardada', s])
+    ];
+}
+
 function renderSummarySections(p) {
     const sections = [];
 
@@ -123,8 +133,10 @@ function renderSummarySections(p) {
     sections.push(listSection('Pensamientos Externalizados',
         (p.thoughts || []).map(thoughtText).map(esc).filter(Boolean)));
 
+    sections.push(listSection('Radio Doom & Gloom', radioLines(p).map(([l, t]) => `<strong>${l}:</strong> ${esc(t)}`)));
+
     sections.push(listSection('Clima Observado',
-        (p.weather || []).map(w => esc(w.text || w)).filter(Boolean)));
+        (p.weather || []).map(w => esc(w.text ?? w)).filter(Boolean)));
 
     const dianaSet = markedAreas(p).map(d => esc(d.label));
     sections.push(listSection('Valores · Áreas marcadas en la Diana', dianaSet));
@@ -225,7 +237,10 @@ function buildSummaryText(p) {
     const thoughts = (p.thoughts || []).map(thoughtText).filter(Boolean);
     if (thoughts.length) { lines.push('PENSAMIENTOS EXTERNALIZADOS', ...thoughts.map(t => `  - ${t}`), ''); }
 
-    const weather = (p.weather || []).map(w => w.text || w).filter(Boolean);
+    const radio = radioLines(p);
+    if (radio.length) { lines.push('RADIO DOOM & GLOOM', ...radio.map(([l, t]) => `  - ${l}: ${t}`), ''); }
+
+    const weather = (p.weather || []).map(w => w.text ?? w).filter(Boolean);
     if (weather.length) { lines.push('CLIMA OBSERVADO', ...weather.map(t => `  - ${t}`), ''); }
 
     const dianaSet = markedAreas(p).map(d => d.label);
@@ -297,8 +312,9 @@ async function copyToClipboard(text) {
             ta.style.opacity = '0';
             document.body.appendChild(ta);
             ta.select();
-            document.execCommand('copy');
+            const copied = document.execCommand('copy');
             ta.remove();
+            if (!copied) throw new Error('copy');
         }
         showToast('Resumen copiado');
     } catch {
@@ -306,7 +322,7 @@ async function copyToClipboard(text) {
     }
 }
 
-export function renderResumenModule(container, { navigateToHome, renderHomeworkView }) {
+export function renderResumenModule(container, { navigateToHome, renderHomeworkView, onNew }) {
     const p = state.persistence;
     const touched = computeTouchedProcesses(p);
 
@@ -354,13 +370,7 @@ export function renderResumenModule(container, { navigateToHome, renderHomeworkV
         exportSessionToFile();
         showToast('Sesión exportada (.json)');
     });
-    document.getElementById('btn-new-session').addEventListener('click', () => {
-        if (confirm('¿Iniciar una nueva sesión? Se limpiará el trabajo en pantalla. Exporta antes si deseas conservarlo.')) {
-            resetSession();
-            navigateToHome();
-            showToast('Nueva sesión iniciada');
-        }
-    });
+    document.getElementById('btn-new-session').addEventListener('click', onNew);
 }
 
 export function renderHomeworkScreen(container, session, onBack) {

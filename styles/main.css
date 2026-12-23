@@ -163,15 +163,13 @@ body {
 
 h2,
 h3,
-h4,
-h5 {
+h4 {
     line-height: 1.25;
     font-weight: 700;
 }
 
 h3 { font-size: 1.15rem; }
 h4 { font-size: 1rem; }
-h5 { font-size: 0.875rem; }
 
 p,
 li,
@@ -963,7 +961,8 @@ summary {
     font-size: 0.9rem;
 }
 
-.guide-panel h5 {
+.guide-panel h3 {
+    font-size: 0.875rem;
     margin-bottom: 0.2rem;
     color: var(--ink-sky);
 }
@@ -1689,8 +1688,10 @@ summary {
 /* FEAR → DARE */
 .pivot--away { border-left: 4px solid var(--dir-away); }
 .pivot--toward { border-left: 4px solid var(--dir-toward); }
-.pivot--away h4 { color: var(--dir-away); }
-.pivot--toward h4 { color: var(--dir-toward); }
+.pivot h3,
+#lucha-title { font-size: 1rem; }
+.pivot--away h3 { color: var(--dir-away); }
+.pivot--toward h3 { color: var(--dir-toward); }
 
 /* Matriz */
 .matrix-axis {
@@ -1843,12 +1844,13 @@ summary {
     padding-right: 0.25rem;
 }
 
-.response-group h5 {
+.response-group h3 {
+    font-size: 0.875rem;
     margin-bottom: 0.4rem;
 }
 
-.response-group--away h5 { color: var(--dir-away); }
-.response-group--toward h5 { color: var(--dir-toward); }
+.response-group--away h3 { color: var(--dir-away); }
+.response-group--toward h3 { color: var(--dir-toward); }
 
 /* 8 · Resumen -------------------------------------------------------------- */
 .process-list {
@@ -1917,6 +1919,74 @@ summary {
 }
 
 /* 9 · Avisos --------------------------------------------------------------- */
+dialog {
+    margin: auto;
+    border: 0;
+    color: var(--color-text-primary);
+}
+
+.app-dialog {
+    width: min(400px, calc(100vw - 32px));
+    padding: 1.4rem;
+    background: var(--color-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.app-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.app-dialog h2 {
+    font-size: 1.2rem;
+}
+
+.app-dialog p {
+    margin: 0.5rem 0 1.25rem;
+    color: var(--color-text-secondary);
+}
+
+/* Pause covers everything: nothing of the session stays in view. */
+#pause-overlay {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    background: var(--color-bg);
+}
+
+#pause-overlay::backdrop {
+    background: var(--color-bg);
+}
+
+#pause-overlay form {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.5rem;
+    min-height: 100%;
+    padding: 2rem;
+    text-align: center;
+}
+
+#pause-overlay h2 {
+    font-size: 1.3rem;
+    color: var(--color-primary);
+}
+
+#pause-overlay p {
+    max-width: 280px;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+}
+
+#pause-overlay svg.lucide {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--color-primary);
+}
+
 .toast {
     position: fixed;
     left: 50%;
@@ -1936,6 +2006,11 @@ summary {
     visibility: hidden;
     transform: translate(-50%, 20px);
     transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+    pointer-events: none; /* a notice must not swallow a tap meant for what is under it */
+}
+
+.toast.show .toast-undo {
+    pointer-events: auto;
 }
 
 /* visibility, not only opacity: a hidden "Deshacer" must not take focus. */
@@ -2049,10 +2124,17 @@ summary {
     }
 }
 
-/* With the on-screen keyboard open the bar would eat what little is left. */
+/* With the on-screen keyboard open the bar would eat what little is left.
+   It comes back with a delay: returning at once put it under the finger that was
+   tapping a button there, and the tap was lost. */
 @media (max-width: 560px) and (pointer: coarse) {
+    .module-view > .tool-selector {
+        transition: visibility 0s 0.3s;
+    }
+
     body:has(.input-field:focus) .module-view > .tool-selector {
-        display: none;
+        visibility: hidden;
+        transition-delay: 0s;
     }
 }
 
@@ -2122,7 +2204,7 @@ summary {
     .summary-actions,
     .hint,
     #sw-update-banner,
-    #pause-overlay {
+    dialog {
         display: none !important;
     }
 
@@ -2171,6 +2253,8 @@ summary {
 
     /* Backgrounds are dropped on paper: a filled dot needs a thick border. */
     .process-list li.on::before {
-        border: 0.35rem solid #111827;
+        width: 0;
+        height: 0;
+        border: 0.4rem solid #111827;
     }
 }

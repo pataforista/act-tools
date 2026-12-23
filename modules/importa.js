@@ -259,14 +259,14 @@ function renderDARETool(container) {
                 </div>
 
                 <section class="panel pivot pivot--away">
-                    <h4>Barrera: ${FEAR_LABELS[p.fearKey]}</h4>
+                    <h3>Barrera: ${FEAR_LABELS[p.fearKey]}</h3>
                     <label for="pivot-fear">${p.fearQ}</label>
                     <input type="text" id="pivot-fear" class="input-field" value="${esc(fear[p.fearKey] || '')}" autocomplete="off">
                 </section>
 
                 ${revealed[current] ? `
                     <section class="panel pivot pivot--toward">
-                        <h4>Dirección: ${DARE_LABELS[p.dareKey]}</h4>
+                        <h3>Dirección: ${DARE_LABELS[p.dareKey]}</h3>
                         <label for="pivot-dare">${p.dareQ}</label>
                         <input type="text" id="pivot-dare" class="input-field" value="${esc(dare[p.dareKey] || '')}" autocomplete="off">
                     </section>

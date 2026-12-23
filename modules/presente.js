@@ -5,7 +5,7 @@
 import { state, saveState } from '../core/state.js';
 import {
     renderModuleHeader, processOf, attachHeaderEvents, renderGuideBadge, attachGuideBadgeEvents, renderToolTabs, attachToolTabs,
-    renderGrounding, attachGrounding, focusInput, prefersReducedMotion, showToast
+    renderGrounding, attachGrounding, focusInput, findRoom, prefersReducedMotion, showToast
 } from '../ui/utils.js';
 import { skyScenery } from '../ui/arte.js';
 import { escapeHTML as esc } from '../core/security.js';
@@ -239,14 +239,6 @@ export function render5SentidosTool(container) {
     internalRender();
 }
 
-// Of a few random spots above the hills, the one farthest from the other clouds:
-// two emotions on top of each other cannot be read.
-function openSky(clouds) {
-    const spots = Array.from({ length: 24 }, () => ({ x: 4 + Math.random() * 48, y: 8 + Math.random() * 50 }));
-    const room = (s) => Math.min(...clouds.map(c => Math.hypot((s.x - c.x) / 2, s.y - c.y)));
-    return spots.reduce((best, s) => (room(s) > room(best) ? s : best));
-}
-
 function renderCieloYClimaTool(container) {
     // Automatic day/night based on system hour
     const hour = new Date().getHours();
@@ -264,6 +256,7 @@ function renderCieloYClimaTool(container) {
     });
 
     const internalRender = () => {
+        const typed = container.querySelector('#weather-input')?.value || ''; // half-written text survives
         window.anime?.remove?.(container.querySelectorAll('.cloud-item'));
         container.innerHTML = `
             <div class="tool-content">
@@ -272,7 +265,7 @@ function renderCieloYClimaTool(container) {
 
                 <div class="input-row">
                     <label for="weather-input" class="sr-only">Pensamiento o emoción</label>
-                    <input type="text" id="weather-input" class="input-field" placeholder="Pensamiento o emoción" autocomplete="off">
+                    <input type="text" id="weather-input" class="input-field" placeholder="Pensamiento o emoción" value="${esc(typed)}" autocomplete="off">
                     <button type="button" id="btn-add-weather" class="btn-primary">Al cielo</button>
                 </div>
 
@@ -314,9 +307,15 @@ function renderCieloYClimaTool(container) {
         const addWeather = () => {
             const text = input.value.trim();
             if (!text) { input.focus(); return; }
-            state.persistence.weather.push({ text, ...openSky(state.persistence.weather) });
-            saveState();
+            state.persistence.weather.push({ text, x: 4, y: 8 });
+            input.value = '';
             internalRender();
+            const clouds = [...container.querySelectorAll('.cloud-item')];
+            const added = clouds.pop();
+            // Clear of the caption, and with room at the top for the puffs of the cloud.
+            const taken = [...clouds, container.querySelector('.scene-caption')];
+            Object.assign(state.persistence.weather.at(-1), findRoom(added.parentElement, added, taken, { x: [4, 55], y: [8, 66] }));
+            saveState();
             focusInput(document.getElementById('weather-input'));
         };
         document.getElementById('btn-add-weather').addEventListener('click', addWeather);

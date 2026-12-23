@@ -6,7 +6,7 @@
  * una sesión de trabajo. Exportar / Cargar / Nueva viven en la cabecera.
  */
 
-import { state, resetSession } from './core/state.js';
+import { state, resetSession, hasSessionContent } from './core/state.js';
 import { exportSessionToFile, importSessionFromFile } from './core/sessionio.js';
 import { modules } from './data/config.js';
 import { renderHexaflexModule } from './modules/hexaflex.js';
@@ -17,7 +17,7 @@ import { renderAnalisisModule } from './modules/analisis.js';
 import { renderResumenModule, renderHomeworkScreen } from './modules/resumen.js';
 import { renderSOSModule } from './modules/sos.js';
 import { renderEstresModule } from './modules/estres.js';
-import { showToast, stopAnimations } from './ui/utils.js';
+import { showToast, dismissToast, confirmDialog, stopAnimations } from './ui/utils.js';
 import { radioAudio } from './core/audio.js';
 
 const mainContent = document.getElementById('main-content');
@@ -32,14 +32,22 @@ function setSosVisible(visible) {
     if (btn) btn.style.display = visible ? 'flex' : 'none';
 }
 
-// Acciones de sesión disponibles en la cabecera del Hexaflex.
+// Starting or loading a session replaces the one on screen, and there is no copy.
+async function mayReplaceSession(title, accept) {
+    return !hasSessionContent() || confirmDialog({
+        title,
+        text: 'Se borra lo que hay en pantalla. Si quieres conservarlo, cancela y exporta primero.',
+        accept
+    });
+}
+
+// Acciones de sesión disponibles en la cabecera del Hexaflex y en el Resumen.
 const sessionMenu = {
-    onNew: () => {
-        if (confirm('¿Iniciar una nueva sesión? Se limpiará el trabajo en pantalla. Exporta antes si deseas conservarlo.')) {
-            resetSession();
-            navigateToHome();
-            showToast('Nueva sesión iniciada');
-        }
+    onNew: async () => {
+        if (!await mayReplaceSession('¿Empezar una sesión nueva?', 'Empezar')) return;
+        resetSession();
+        navigateToHome();
+        showToast('Nueva sesión iniciada');
     },
     onExport: () => {
         exportSessionToFile();
@@ -55,8 +63,9 @@ function triggerImport() {
     input.addEventListener('change', () => {
         const file = input.files?.[0];
         if (!file) return;
-        importSessionFromFile(file)
-            .then(() => {
+        importSessionFromFile(file, () => mayReplaceSession('¿Cargar esta sesión?', 'Cargar'))
+            .then((loaded) => {
+                if (!loaded) return;
                 navigateToHome();
                 showToast('Sesión cargada');
             })
@@ -73,6 +82,7 @@ function triggerImport() {
 function leaveScreen() {
     stopAnimations();
     radioAudio.stop();
+    dismissToast();
 }
 
 function enterScreen() {
@@ -87,19 +97,24 @@ function navigateToHome() {
     window.scrollTo(0, 0);
 }
 
+function renderResumenView() {
+    leaveScreen();
+    renderResumenModule(mainContent, { navigateToHome, renderHomeworkView, onNew: sessionMenu.onNew });
+    enterScreen();
+}
+
 function renderHomeworkView() {
-    renderHomeworkScreen(mainContent, state.persistence, () => {
-        renderResumenModule(mainContent, { navigateToHome, renderHomeworkView });
-    });
+    leaveScreen();
+    renderHomeworkScreen(mainContent, state.persistence, renderResumenView);
+    enterScreen();
 }
 
 function loadModule(id) {
-    leaveScreen();
     if (id === 'resumen') {
-        renderResumenModule(mainContent, { navigateToHome, renderHomeworkView });
-        enterScreen();
+        renderResumenView();
         return;
     }
+    leaveScreen();
 
     const config = modules.find(m => m.id === id);
     if (!config) return;
@@ -117,33 +132,23 @@ function loadModule(id) {
 
 function togglePause() {
     radioAudio.stop();
-    const existing = document.getElementById('pause-overlay');
-    if (existing) {
-        existing.remove();
-        return;
-    }
-
-    const overlay = document.createElement('div');
-    overlay.id = 'pause-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Sesión en pausa');
-    overlay.style.cssText = 'position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: var(--color-bg); text-align: center; padding: 2rem;';
-    overlay.innerHTML = `
-        <div style="display: flex; justify-content: center;"><i data-lucide="pause-circle" style="width: 2.5rem; height: 2.5rem; color: var(--color-primary);"></i></div>
-        <h2 style="font-size: 1.3rem; color: var(--color-primary); margin: 0;">Sesión en pausa</h2>
-        <p style="font-size: 0.85rem; color: var(--color-text-secondary); max-width: 280px; margin: 0;">El espacio queda en pausa. Retoma cuando lo decidas.</p>
-        <button class="btn-primary" id="btn-resume-pause">Reanudar</button>
+    // A native dialog: focus stays inside, Escape works wherever the focus is,
+    // and it goes back to "Pausar" on close.
+    const dialog = document.createElement('dialog');
+    dialog.id = 'pause-overlay';
+    dialog.setAttribute('aria-labelledby', 'pause-title');
+    dialog.innerHTML = `
+        <form method="dialog">
+            <i data-lucide="pause-circle"></i>
+            <h2 id="pause-title">Sesión en pausa</h2>
+            <p>El espacio queda en pausa. Retoma cuando lo decidas.</p>
+            <button class="btn-primary" id="btn-resume-pause" autofocus>Reanudar</button>
+        </form>
     `;
-    document.body.appendChild(overlay);
-    if (window.lucide) lucide.createIcons();
-    const resume = overlay.querySelector('#btn-resume-pause');
-    resume?.addEventListener('click', () => overlay.remove());
-    overlay.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') overlay.remove();
-        if (e.key === 'Tab') { e.preventDefault(); resume?.focus(); }
-    });
-    resume?.focus();
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.appendChild(dialog);
+    lucide.createIcons();
+    dialog.showModal();
 }
 
 function applyTheme() {
@@ -158,11 +163,13 @@ function init() {
     const sosBtn = document.getElementById('btn-sos');
     sosBtn?.addEventListener('click', () => {
         radioAudio.stop();
+        dismissToast();
+        const scrollBefore = window.scrollY;
         mainContent.style.display = 'none';
         setSosVisible(false); // the SOS screen has its own "Cerrar"; a second floating SOS button here is just clutter
         let sosContainer = document.getElementById('sos-content');
         if (!sosContainer) {
-            sosContainer = document.createElement('div');
+            sosContainer = document.createElement('main');
             sosContainer.id = 'sos-content';
             sosContainer.className = 'screen';
             mainContent.parentNode.insertBefore(sosContainer, mainContent.nextSibling);
@@ -177,7 +184,8 @@ function init() {
             sosContainer.style.display = 'none';
             mainContent.style.display = 'block';
             setSosVisible(true);
-            sosBtn.focus();
+            sosBtn.focus({ preventScroll: true });
+            window.scrollTo(0, scrollBefore); // back to the exact point of the exercise
         };
 
         const handleSosKey = (e) => {
@@ -197,8 +205,8 @@ function init() {
     const themeBtn = document.getElementById('theme-toggle');
     themeBtn?.addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
-        localStorage.setItem('act_theme', state.theme);
         applyTheme();
+        try { localStorage.setItem('act_theme', state.theme); } catch { /* storage blocked: the theme lasts this visit */ }
     });
 
     // anime.js already suspends and resumes its own loops with the tab; pausing

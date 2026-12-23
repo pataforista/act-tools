@@ -48,6 +48,66 @@ export function showToast(message, { actionLabel, onAction, duration } = {}) {
     toastHideTimer = setTimeout(() => toast.classList.remove('show'), duration || (actionLabel ? 4500 : 2000));
 }
 
+/** An "undo" only makes sense on the screen where the thing was removed. */
+export function dismissToast() {
+    clearTimeout(toastHideTimer);
+    document.querySelector('.toast')?.classList.remove('show');
+}
+
+/**
+ * In-app replacement for confirm(). The native <dialog> gives the focus trap,
+ * Escape and the return of focus. Resolves true only on explicit acceptance;
+ * "Cancelar" has the initial focus because accepting discards work.
+ */
+export function confirmDialog({ title, text, accept }) {
+    return new Promise(resolve => {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'app-dialog';
+        dialog.setAttribute('aria-labelledby', 'dialog-title');
+        dialog.setAttribute('aria-describedby', 'dialog-text');
+        dialog.innerHTML = `
+            <form method="dialog">
+                <h2 id="dialog-title">${esc(title)}</h2>
+                <p id="dialog-text">${esc(text)}</p>
+                <div class="btn-pair">
+                    <button class="btn-ghost" value="cancel" autofocus>Cancelar</button>
+                    <button class="btn-primary" value="ok">${esc(accept)}</button>
+                </div>
+            </form>
+        `;
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            resolve(dialog.returnValue === 'ok');
+        });
+        document.body.appendChild(dialog);
+        dialog.showModal();
+    });
+}
+
+/**
+ * Finds room in a scene for an element already in it: two thoughts on top of
+ * each other cannot be read. Of several random spots, the one that covers the
+ * least and, on a tie, stays farthest from the rest. Returns { x, y } in %.
+ */
+export function findRoom(scene, el, others, { x: [x0, x1], y: [y0, y1] }) {
+    const boxes = others.map(o => [o.offsetLeft, o.offsetTop, o.offsetWidth, o.offsetHeight]);
+    const overlap = (a0, aw, b0, bw) => Math.max(0, Math.min(a0 + aw, b0 + bw) - Math.max(a0, b0));
+    let best = null;
+    for (let i = 0; i < 60; i++) {
+        const x = x0 + Math.random() * (x1 - x0), y = y0 + Math.random() * (y1 - y0);
+        el.style.left = `${x}%`;
+        el.style.top = `${y}%`;
+        const [l, t, w, h] = [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+        const outside = Math.max(0, l + w - scene.clientWidth) * h + Math.max(0, t + h - scene.clientHeight) * w;
+        const covered = outside + boxes.reduce((sum, b) => sum + overlap(l, w, b[0], b[2]) * overlap(t, h, b[1], b[3]), 0);
+        const room = Math.min(...boxes.map(b => Math.hypot(l + w / 2 - b[0] - b[2] / 2, t + h / 2 - b[1] - b[3] / 2)));
+        if (!best || covered < best.covered || (covered === best.covered && room > best.room)) best = { x, y, covered, room };
+    }
+    el.style.left = `${best.x}%`;
+    el.style.top = `${best.y}%`;
+    return { x: best.x, y: best.y };
+}
+
 const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export { prefersReducedMotion };
 
@@ -85,6 +145,7 @@ export function attachToolTabs(container, onSelect) {
     container.querySelectorAll('.tool-selector .btn-tool').forEach(btn => {
         btn.addEventListener('click', () => {
             stopAnimations();
+            dismissToast();
             const id = btn.dataset.id;
             onSelect(id);
             container.querySelector(`.tool-selector .btn-tool[data-id="${id}"]`)?.focus({ preventScroll: true });
@@ -103,7 +164,7 @@ export function renderGrounding(toolKey, questions) {
     const saved = state.persistence.grounding?.[toolKey] || {};
     return `
         <section class="panel grounding" aria-label="Aterrizaje clínico">
-            <h4 class="panel-title">Aterrizaje clínico</h4>
+            <h3 class="panel-title">Aterrizaje clínico</h3>
             <p class="hint">Para cerrar el ejercicio: dónde aparece, qué notaste, qué eliges.</p>
             <ol class="grounding-fields">
                 ${GROUNDING_KEYS.map((k, i) => `
@@ -173,13 +234,13 @@ export function renderGuideBadge({ trigger, intro, questions, abort }) {
                 <i data-lucide="compass"></i> Guía clínica
             </button>
             <div id="${id}" class="guide-panel" hidden>
-                <h5>Cuándo usarla</h5>
+                <h3>Cuándo usarla</h3>
                 <p>${trigger}</p>
-                <h5>Introducción sugerida</h5>
+                <h3>Introducción sugerida</h3>
                 <p class="guide-quote">«${intro}»</p>
-                <h5>Preguntas de exploración</h5>
+                <h3>Preguntas de exploración</h3>
                 <ul>${questions.map(q => `<li>${q}</li>`).join('')}</ul>
-                <h5 class="guide-abort">Cuándo interrumpir</h5>
+                <h3 class="guide-abort">Cuándo interrumpir</h3>
                 <p>${abort}</p>
             </div>
         </div>

@@ -9,10 +9,10 @@ import { animateHexaflexEntrance } from '../core/animations.js';
 // of them — it is how the clinician decides which one to work on — so it sits
 // below the diagram as a tool of its own.
 const PROCESSES = [
-    { id: 'presente', title: 'Presente', name: 'Contacto con el momento presente', icon: 'wind', color: 'var(--hex-presente)', angle: -90 },
+    { id: 'presente', title: 'Presente', name: 'Presente: contacto con el momento presente', icon: 'wind', color: 'var(--hex-presente)', angle: -90 },
     { id: 'importa', title: 'Valores', name: 'Valores', icon: 'target', color: 'var(--hex-valores)', angle: -30 },
     { id: 'accion', title: 'Acción', name: 'Acción comprometida', icon: 'check-circle', color: 'var(--hex-accion)', angle: 30 },
-    { id: 'yo', title: 'Yo observador', name: 'Yo como contexto', icon: 'eye', color: 'var(--hex-yo)', angle: 90 },
+    { id: 'yo', title: 'Yo observador', name: 'Yo observador (yo como contexto)', icon: 'eye', color: 'var(--hex-yo)', angle: 90 },
     { id: 'defusion', title: 'Defusión', name: 'Defusión cognitiva', icon: 'message-circle', color: 'var(--hex-abrirse)', angle: 150 },
     { id: 'aceptacion', title: 'Aceptación', name: 'Aceptación', icon: 'lock-open', color: 'var(--hex-aceptacion)', angle: 210 }
 ];
